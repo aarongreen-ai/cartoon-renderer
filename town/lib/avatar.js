@@ -196,5 +196,15 @@ export const POSES = {
   angry: (t) => ({ la: 0.1, ra: 0.1, laZ: -0.25 + sw(t, 20, 0.05), raZ: 0.25 - sw(t, 20, 0.05), lean: 0.1 }),
   stretch: (t) => ({ laZ: -2.9, raZ: 2.9, la: 0, ra: 0, by: 0.1 }),
   facepalm: (t) => ({ ra: -2.6, raZ: -0.45, tilt: 0.25 }),
+  eat: (t) => { const k = (Math.sin(t * 5) + 1) / 2; return { ra: -1.7 - k * 0.75, raZ: -0.35 - k * 0.15, la: -0.5, laZ: 0.2, tilt: 0.05 - k * 0.08 }; },
+  drink: (t) => ({ ra: -2.55, raZ: -0.55, tilt: -0.3, la: 0.1 }),
+  carry: (t) => ({ la: -0.9, ra: -0.9, laZ: 0.35, raZ: -0.35, lean: -0.05 }),
+  throw: (t) => { const k = (t * 2.2) % 1; return { ra: k < 0.5 ? 2.4 - k * 2 : -1.6, raZ: 0.2, lean: k < 0.5 ? -0.1 : 0.15 }; },
+  type: (t) => ({ la: -1.3 + Math.sin(t * 14) * 0.05, ra: -1.3 + Math.sin(t * 13 + 1) * 0.05, laZ: 0.25, raZ: -0.25, tilt: 0.2 }),
+  laugh: (t) => ({ la: 0.1, ra: -0.9, raZ: -0.5, lean: -0.12 + Math.sin(t * 12) * 0.05, tilt: -0.25 + Math.sin(t * 12) * 0.06, by: Math.abs(Math.sin(t * 12)) * 0.08 }),
+  sneak: (t) => ({ la: -0.9, ra: -0.9, laZ: -0.3, raZ: 0.3, ll: Math.sin(t * 4) * 0.4, rl: -Math.sin(t * 4) * 0.4, by: -0.4 + Math.abs(Math.sin(t * 4)) * 0.1, lean: 0.25, tilt: -0.1 }),
+  flex: (t) => ({ laZ: -1.6, raZ: 1.6, la: -0.2, ra: -0.2, lean: -0.08, tilt: -0.1 }),
+  sniff: (t) => ({ ra: -2.3, raZ: -0.6, tilt: -0.25 + Math.sin(t * 9) * 0.05, lean: 0.12 }),
+  gag: (t) => ({ ra: -2.4, raZ: -0.5, la: -0.6, laZ: 0.3, lean: 0.3 + Math.sin(t * 10) * 0.04, tilt: 0.3 }),
 };
 export const POSE_NAMES = Object.keys(POSES).concat(['walk', 'run', 'wave', 'point', 'armsUp', 'cross', 'reach', 'sit', 'jump']);

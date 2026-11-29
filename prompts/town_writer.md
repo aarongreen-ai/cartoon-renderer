@@ -74,15 +74,21 @@ LOOK: `day`, `morning`, `sunset`, `night`, `indoor`, `indoor_night`, `gloom`. A 
 Give each named character a distinct, readable look (shirt colour and hair do most of the work). The narrator "me" should look the same across the story.
 
 ### Props
-Built-in NAMEs: mailbox, bush, fence, sofa, lamp_floor, plant, rug, frame, tv, fridge, table, chair, bed, desk, desk_school, clock, shelf, counter, bench, slide, swing, stall, balloons, ferris, trophy, cake, phone, money, coin, burger, box, gift, sign, ball, bucket, megaphone, podium. Several take `opts.color`.
+Built-in NAMEs:
+- Places and furniture: mailbox, bush, fence, sofa, lamp_floor, plant, rug, frame, tv, fridge, table, chair, bed, desk, desk_school, clock, shelf, counter, bench, slide, swing, stall, balloons, ferris, podium, grill, sign, sign_held
+- Food and drink: pizza, pizza_slice, hotdog, taco, donut, icecream, sandwich, apple, banana, burger, cake, bowl, plate, mug, soda, bottle, beans, popcorn, bbq_food
+- Things to carry or use: phone, laptop, book, bag, trashbag, umbrella, guitar, broom, toolbox, suitcase, flowers_bunch, toilet_paper, money, cash_stack, coin, trophy, crown, gift, box, ball, bucket, megaphone, car_toy
+- Animals and effects: dog, cat, stinkcloud
+Several take `opts.color` (and `bowl`/`plate` take `opts.food`).
 Anything else, build it from parts in the same toy style:
 `{"parts": [{"shape": "box|sphere|cyl|hex|cone|torus|dome", "size": [...], "pos": [x, y, z], "rot": [x, y, z] degrees, "color": "#hex", "glow": true}]}`
 Sizes: box [w, h, d], sphere [r], cyl [rTop, rBottom, h], hex [r, h], cone [r, h], torus [r, tube], dome [r]. 3 to 12 parts is plenty. Positions are relative to the prop's own origin (its base).
+Show what the narration talks about. Whenever a line mentions an object, food, drink, animal or activity, put it on screen in that shot: a held prop, a prop on a table, or a pile of them. When someone eats or drinks, they hold the food (`hold`) with pose `eat` or `drink`. Use 8 to 15 props per story, and dress each place with a few extra props that fit it (plates and mugs on a kitchen table, bags on a store counter).
 A prop with no `at` is only seen when someone holds it (`"hold": "propId"` in an act). Held things attach to the right hand, so keep them small (under 2 units).
 
 ### ACT (what people do, from an anchor on)
 `{"at": ANCHOR, "who": "me" | a cast id | a crowd id | "all", ...}` with any of:
-- `"pose"`: idle (null), wave, point, armsUp, cross, reach, sit, jump, shrug, think, clap, cheer, phone, hold, present, hips, scared, cower, kneel, sad, dance, pointUp, hug, beg, sleep, lie, sitdesk, angry, stretch, facepalm
+- `"pose"`: idle (null), wave, point, armsUp, cross, reach, sit, jump, shrug, think, clap, cheer, phone, hold, present, hips, scared, cower, kneel, sad, dance, pointUp, hug, beg, sleep, lie, sitdesk, angry, stretch, facepalm, eat, drink, carry, throw, type, laugh, sneak, flex, sniff, gag
 - `"until": ANCHOR` makes the pose end there
 - `"expr"`: neutral, happy, sad, angry, shocked, worried, smug, cry, determined, blank
 - `"walkTo": [x, z]` or `"runTo": [x, z]` (they turn and walk there)
@@ -111,7 +117,8 @@ pop, ding, whoosh, heartbeat, door_creak, thunder, owl, music_box, lights_buzz, 
 - Every anchor's word really appears in that line.
 - Each act's "who" exists. Characters who move to another set get `"set"` and `"at_pos"` in the act that moves them.
 - The rule is visible in at least three shots.
-- At least 16 shots and at least 22 acts.
+- At least 16 shots, at least 22 acts and at least 8 props.
+- People stand in open floor space, not inside furniture or buildings: in rooms keep them between z -4 and -12 and away from the walls; on the street keep them on the road or sidewalk.
 - 11 to 14 lines, 95 to 125 words (tags not counted), every line starts with a delivery tag, no em dashes.
 - At least 3 different sets, and the story changes place at least 3 times.
 

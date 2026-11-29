@@ -47,12 +47,43 @@ const setObjs = {};
   const builder = SETS[s.type] || SETS.street;
   const info = builder(g, Object.assign({ seed: 11 + i * 7, night: /night/.test(look) }, s.opts || {})) || {};
   if (!info.interior && !info.plain) { const deco = new THREE.Group(); g.add(deco); voxelClouds(deco, 4 + i, 16); hills(deco); }
+  const obstacles = collectObstacles(g); // footprints people can't stand inside (houses, walls, furniture)
   bake(g); // merge static meshes per material
   const statics = []; g.traverse((o) => { if (o.isMesh && !(o.material && o.material.transparent) && o.geometry.attributes.position.count > 30) statics.push(o); });
   g.visible = false;
-  setObjs[s.id] = { g, spec: s, info, look, interior: !!info.interior, origin: g.position.clone(), statics };
+  setObjs[s.id] = { g, spec: s, info, look, interior: !!info.interior, origin: g.position.clone(), statics, obstacles };
 });
 const firstSet = Object.keys(setObjs)[0];
+function collectObstacles(g) {
+  g.updateMatrixWorld(true); const bx = new THREE.Box3(), list = [], grid = new Map(), C = 8, o = g.position;
+  g.traverse((m) => {
+    if (!m.isMesh || (m.material && m.material.transparent)) return;
+    bx.setFromObject(m); const h = bx.max.y - bx.min.y, w = bx.max.x - bx.min.x, d = bx.max.z - bx.min.z;
+    if (h < 1.0 || bx.min.y > 1.6 || w * d > 2500 || (w < 0.25 && d < 0.25)) return;
+    const r = { x0: bx.min.x - o.x, x1: bx.max.x - o.x, z0: bx.min.z - o.z, z1: bx.max.z - o.z }; list.push(r);
+    for (let cx = Math.floor(r.x0 / C); cx <= Math.floor(r.x1 / C); cx++) for (let cz = Math.floor(r.z0 / C); cz <= Math.floor(r.z1 / C); cz++) { const k = cx + ',' + cz; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(r); }
+  });
+  return { list, grid, C };
+}
+// push a standing person out of any obstacle footprint (nearest side)
+function resolvePos(setId, x, z, rad) {
+  const ob = SO(setId).obstacles; if (!ob || !ob.list.length) return [x, z];
+  for (let it = 0; it < 4; it++) {
+    let moved = false; const cand = new Set();
+    for (let cx = Math.floor((x - rad) / ob.C); cx <= Math.floor((x + rad) / ob.C); cx++) for (let cz = Math.floor((z - rad) / ob.C); cz <= Math.floor((z + rad) / ob.C); cz++) (ob.grid.get(cx + ',' + cz) || []).forEach((r) => cand.add(r));
+    for (const r of cand) {
+      if (x > r.x0 - rad && x < r.x1 + rad && z > r.z0 - rad && z < r.z1 + rad) {
+        const pl = x - (r.x0 - rad), pr = (r.x1 + rad) - x, pb = z - (r.z0 - rad), pf = (r.z1 + rad) - z, m = Math.min(pl, pr, pb, pf);
+        if (m === pf) z = r.z1 + rad; else if (m === pl) x = r.x0 - rad; else if (m === pr) x = r.x1 + rad; else z = r.z0 - rad;
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return [x, z];
+}
+const NO_COLLIDE = ['sit', 'sitdesk', 'sleep', 'lie', 'kneel', 'beg'];
+function placed(c, st) { if (NO_COLLIDE.includes(st.pose) || (st.fxNow && st.fxNow.float > 2)) return st.pos; const sc = (c.a.userData.p.scale || 1) * ((st.fxNow && st.fxNow.scale) || 1); return resolvePos(st.set, st.pos[0], st.pos[1], 1.05 * Math.min(sc, 2.5)); }
 const SO = (id) => setObjs[id] || setObjs[firstSet];
 
 // ---------- cast
@@ -141,7 +172,7 @@ function talking(id, t) { const ws = speakerWords[id]; if (!ws) return 0; for (c
 // ---------- shots and camera
 const SHOTS = (EP.shots || [{ cam: 'wide' }]).map((s, i) => Object.assign({}, s, { t0: i === 0 ? 0 : T(s.at), i })).sort((a, b) => a.t0 - b.t0);
 SHOTS.forEach((s, i) => { s.t1 = i + 1 < SHOTS.length ? SHOTS[i + 1].t0 : DUR; });
-function worldPos(id, t) { const st = stateOf(id, t), c = cast[id]; const o = SO(st.set).origin; const sc = (c.a.userData.p.scale || 1) * (st.fxNow.scale || 1); return { p: new THREE.Vector3(o.x + st.pos[0], (st.fxNow.float || 0), o.z + st.pos[1]), h: 5.3 * sc, set: st.set, st }; }
+function worldPos(id, t) { const st = stateOf(id, t), c = cast[id]; const o = SO(st.set).origin; const sc = (c.a.userData.p.scale || 1) * (st.fxNow.scale || 1); const q = placed(c, st); return { p: new THREE.Vector3(o.x + q[0], (st.fxNow.float || 0), o.z + q[1]), h: 5.3 * sc, set: st.set, st }; }
 function framing(shot, t) {
   const s = SO(shot.set); const o = s.origin; const cam = String(shot.cam || 'wide');
   const [kind, arg] = cam.split(':');
@@ -167,7 +198,18 @@ function framing(shot, t) {
   }
   else if (kind === 'prop') { const pr = props[arg]; let pp = center, sz = 3; if (pr) { const bx = new THREE.Box3().setFromObject(pr.o); pp = bx.getCenter(new THREE.Vector3()); const v = bx.getSize(new THREE.Vector3()); sz = Math.max(v.x, v.y, v.z, 1.5); } const d = Math.max(7, sz * 3.4); from = pp.clone().add(new THREE.Vector3(side * d * 0.15, d * 0.12, d)); to = pp.clone(); fov = 36; }
   else { const d = 16 + spread * 0.9; from = center.clone().add(new THREE.Vector3(side * d * 0.25, 1.6, d)); to = center.clone().add(new THREE.Vector3(0, -0.4, 0)); fov = 46; }
+  // single-person shots: if they are turned toward someone or something, swing the camera round to see their face
+  if (['close', 'medium', 'low'].includes(kind) && ids.length === 1 && !(shot.from && shot.to)) {
+    const a = faceDirOf(ids[0], t);
+    if (a != null) { const off = from.clone().sub(to); const r = Math.hypot(off.x, off.z); const ang = a + side * 0.45; from = to.clone().add(new THREE.Vector3(Math.sin(ang) * r, off.y, Math.cos(ang) * r)); }
+  }
   return { from, to, fov };
+}
+function faceDirOf(id, t) {
+  const st = stateOf(id, t); if (st.walking) return st.walking.dir;
+  const f = st.face; if (typeof f === 'number') return f * Math.PI / 180;
+  if (f && cast[f]) { const a = worldPos(id, t).p, b = worldPos(f, t).p; return Math.atan2(b.x - a.x, b.z - a.z); }
+  if (f === 'away') return Math.PI; return null;
 }
 const ray = new THREE.Raycaster();
 function camAt(t) {
@@ -191,6 +233,8 @@ function camAt(t) {
   pos.x += Math.sin(t * 0.83 + s.i) * 0.07 + Math.sin(t * 2.1) * 0.02; pos.y += Math.sin(t * 1.17 + s.i * 2) * 0.05; to.x += Math.sin(t * 0.61 + s.i) * 0.04;
   pos.y = Math.max(pos.y, 0.7);
   { const so3 = SO(s.set), cb = so3.info.camBox, o3 = so3.origin; if (cb) { if (cb.x) pos.x = clamp(pos.x, o3.x + cb.x[0], o3.x + cb.x[1]); if (cb.z) pos.z = clamp(pos.z, o3.z + cb.z[0], o3.z + cb.z[1]); if (cb.y) pos.y = clamp(pos.y, cb.y[0], cb.y[1]); } }
+  // never park the camera inside furniture or a building
+  { const o4 = SO(s.set).origin; if (pos.y < 9) { const q = resolvePos(s.set, pos.x - o4.x, pos.z - o4.z, 0.7); pos.x = q[0] + o4.x; pos.z = q[1] + o4.z; } }
   // if a wall or house sits between the camera and the subject, move the camera in front of it
   // (worked out once per shot from its start, middle and end, so the camera never pops mid-shot)
   if (s.lim === undefined) { s.lim = null; let lim = Infinity; for (const f of [0.02, 0.5, 0.98]) { const c = camAt(s.t0 + (s.t1 - s.t0) * f); const dir = c.pos.clone().sub(c.to); const dist = dir.length(); ray.set(c.to, dir.normalize()); ray.far = dist; const hit = ray.intersectObjects(SO(s.set).statics, false)[0]; if (hit && hit.distance > 6) lim = Math.min(lim, hit.distance - 0.6); } s.lim = lim; }
@@ -253,11 +297,11 @@ function renderAt(t) {
     if (c.a.parent !== s.g) s.g.add(c.a);
     c.a.visible = !st.hidden && s === so;
     if (!c.a.visible) continue;
-    c.a.position.set(st.pos[0], 0, st.pos[1]);
+    { const q = placed(c, st); c.a.position.set(q[0], 0, q[1]); }
     const wp = c.a.getWorldPosition(new THREE.Vector3());
     c.a.rotation.set(0, smoothYaw(id, st, wp, cam.pos, t) + (c.turn || 0), 0);
     const tk = talking(id, t);
-    const pst = poseState(st, t, c); pst.talk = tk;
+    const pst = poseState(st, t, c); pst.talk = tk || (st.pose === 'eat' ? 0.3 + 0.4 * Math.abs(Math.sin(t * 9)) : st.pose === 'laugh' ? 0.8 : 0);
     pst.blink = st.pose === 'sleep' || blinkAt(t, c);
     pst.holdObj = holdObj(id, st.hold);
     // blend from the previous pose for a moment, unless they just changed place
