@@ -27,6 +27,8 @@ return [{ json: {
   narrator_voice_id: '',               // leave empty to pick a bright premade narrator voice automatically
   narrator_prefer: ['Liam', 'Will', 'Charlie', 'Eric', 'Chris', 'Brian'],
   extra: '',                           // optional note for the writer, e.g. a holiday theme
+  // one style per day, in this order, then it loops. Edit the list to change the mix.
+  styles: ['absurd', 'raunchy', 'darkly comedic', 'gross-out', 'socially awkward', 'satirical'],
 } }];`),
     N('Get past stories', 'n8n-nodes-base.dataTable', 1.1, { operation: 'get', dataTableId: TABLE, returnAll: true }, { alwaysOutputData: true }),
     http('GitHub: writer prompt', { method: 'GET', url: `https://api.github.com/repos/${REPO}/contents/prompts/town_writer.md`, authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: ghHeaders('application/vnd.github.raw'), options: { response: { response: { responseFormat: 'text', outputPropertyName: 'data' } } } }, GH),
@@ -37,13 +39,15 @@ const prompt = String($input.first().json.data || '');
 if (prompt.length < 500) throw new Error('Writer prompt missing from GitHub');
 const rules = past.map(r => '- ' + r.rule + (r.title ? ' ("' + r.title + '")' : '')).slice(-120).join('\\n') || '(none yet)';
 const now = new Date(); const day = now.toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-const system = prompt.replace('{{PAST_RULES}}', rules).replace('{{EXTRA}}', s.extra ? 'NOTE FROM THE OWNER: ' + s.extra : '');
+const styles = (s.styles || []).filter(Boolean); const style = styles.length ? styles[past.length % styles.length] : '';
+const extra = [style ? "TODAY'S STYLE: " + style + '. Build the rule, the scheme and the punchline around this style.' : '', s.extra ? 'NOTE FROM THE OWNER: ' + s.extra : ''].filter(Boolean).join('\\n');
+const system = prompt.replace('{{PAST_RULES}}', rules).replace('{{EXTRA}}', extra);
 const user = 'Write today\\'s story. Today is ' + day + '. Story number ' + (past.length + 1) + '. Return only the JSON.';
 const ymd = now.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).replace(/-/g, '');
 const hm = now.toLocaleTimeString('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit' }).replace(':', '');
 const id = 'town-' + ymd + '-' + hm;
 const body = { requests: [{ custom_id: id, params: { model: s.claude_model, max_tokens: 32000, system, messages: [{ role: 'user', content: user }] } }] };
-return [{ json: { id, body, n: past.length + 1 } }];`),
+return [{ json: { id, body, n: past.length + 1, style } }];`),
     http('Claude: start batch', { method: 'POST', url: 'https://api.anthropic.com/v1/messages/batches', authentication: 'predefinedCredentialType', nodeCredentialType: 'anthropicApi', sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.body) }}', sendHeaders: true, headerParameters: antHeaders, options: { timeout: 120000 } }, ANT),
     N('Wait for Claude', 'n8n-nodes-base.wait', 1.1, { resume: 'timeInterval', amount: 66, unit: 'seconds' }, { webhookId: crypto.randomUUID() }),
     http('Claude: check batch', { method: 'GET', url: "={{ 'https://api.anthropic.com/v1/messages/batches/' + $('Claude: start batch').first().json.id }}", authentication: 'predefinedCredentialType', nodeCredentialType: 'anthropicApi', sendHeaders: true, headerParameters: antHeaders, options: { timeout: 60000 } }, ANT),

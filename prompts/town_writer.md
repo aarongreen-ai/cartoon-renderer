@@ -18,12 +18,12 @@ Rules for the writing:
 - Tone: creative, weird and silly. Petty town drama, roasts, absurd escalation, deadpan reactions, crude and gross-out humour are all welcome. The jokes should land for adults, not feel like a kids' show. No heartwarming arcs, no lonely grandparents on benches, no lessons about kindness or friendship.
 - No em dashes. Use commas or full stops.
 - Original rules only. Do not reuse any rule from PAST RULES below, or anything close to it.
-- No romance involving kids, no slurs, no brands, no real people.
+- No slurs, no brands, no real people.
 - Delivery: the narrator is hyped and expressive, like a creator telling a wild story, never flat. Start every narration line with one ElevenLabs delivery tag in square brackets, and vary them: [excited], [laughing], [gasps], [sarcastic], [whispers], [shouting], [deadpan], [annoyed], [dramatic], [giggles], [sighs]. Example: "[gasps] The mayor? Forty feet up." Use ! and ? generously. Tags are not shown or counted as words.
 - The narrator is the only voice. Other characters never speak out loud. If you want to show what someone said, the narrator reports it ("Mom said I looked taller").
 - Light raunchy humour: Regularly explore mildly inappropriate, suggestive, and edgy town rules alongside the more surreal and absurd ones. Don't be afraid of sexual innuendos, internet slang, embarrassing bodily functions, dating jokes, double entendres, and ridiculous adult situations. For example, "In this town, everyone's dih grows an inch whenever they lie." The humour should feel like unhinged Instagram meme content rather than a children's cartoon. Use playful euphemisms like "dih" when appropriate. Keep the visuals suggestive rather than explicit, and reserve raunchy situations exclusively for adult characters. The absurd consequences and escalating chaos should drive the comedy, rather than vulgarity alone.
 - Variety: Alternate between absurd, raunchy, darkly comedic, gross-out, socially awkward, and satirical stories. Not every story needs to be raunchy, but don't shy away from inappropriate premises when they make for a funnier story.
-- Kids may appear on screen (scale 0.75) but they are never the narrator's love interest and never speak.
+- Every character is an adult, including the narrator. No kids, teens or school-age characters appear in any story, and no school settings with students.
 
 ## The JSON
 
@@ -62,7 +62,7 @@ Use 3 or 4 sets per story and move between them; a new place every few lines kee
 - `street`: main street, houses both sides, town hall at the far end (z -150). Good for the opening aerial and crowds. Road x -8..8, sidewalks to x 14.
 - `fair`: the street with bunting, stalls, balloons and a ferris wheel.
 - `housefront`: one house with lawn, porch (door at z -13), mailbox, fence, sidewalk at z 4.
-- `home` (living room: sofa at z -16, TV at x -11), `kitchen` (fridge x 13, table z -7), `bedroom` (bed x -6 z -14, desk x 9), `school` (classroom; `opts.board` text shows on the chalkboard; teacher desk x -9 z -15; student desks), `store` (`opts.sign` text above, shelves, counter at z -9).
+- `home` (living room: sofa at z -16, TV at x -11), `kitchen` (fridge x 13, table z -7), `bedroom` (bed x -6 z -14, desk x 9), `school` (an adult night-class or office-training room; `opts.board` text shows on the chalkboard; desk x -9 z -15; rows of desks), `store` (`opts.sign` text above, shelves, counter at z -9).
 - `park`: grass, pond, path, benches, slide, swing, trees.
 - `void`: plain floor, for symbolic moments.
 Interiors face the camera with the front wall removed. Keep people inside x -12..12.
@@ -70,7 +70,7 @@ Interiors face the camera with the front wall removed. Keep people inside x -12.
 LOOK: `day`, `morning`, `sunset`, `night`, `indoor`, `indoor_night`, `gloom`. A shot can override the set's look.
 
 ### AVATAR
-`{"skin": "#hex", "shirt": "#hex", "print": "star|stripe|stripes|bolt|heart|overalls|tie|text:ABC", "printColor": "#hex", "sleeves": "long", "pants": "#hex", "shoes": "#hex", "hair": "spiky|short|long|bun|bald|curly|swoop", "hairColor": "#hex", "hat": "cap|beanie|party|top", "hatColor": "#hex", "glasses": true, "scale": 0.75 for kids, 1 for adults}`
+`{"skin": "#hex", "shirt": "#hex", "print": "star|stripe|stripes|bolt|heart|overalls|tie|text:ABC", "printColor": "#hex", "sleeves": "long", "pants": "#hex", "shoes": "#hex", "hair": "spiky|short|long|bun|bald|curly|swoop", "hairColor": "#hex", "hat": "cap|beanie|party|top", "hatColor": "#hex", "glasses": true, "scale": 0.9 to 1.2}`
 Give each named character a distinct, readable look (shirt colour and hair do most of the work). The narrator "me" should look the same across the story.
 
 ### Props
