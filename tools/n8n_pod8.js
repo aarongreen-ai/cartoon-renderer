@@ -70,8 +70,9 @@ const voices = ($input.first().json.voices || []);
 let voice = s.narrator_voice_id;
 if (!voice) { for (const n of s.narrator_prefer) { const v = voices.find(v => String(v.name || '').split(/\\s|-/)[0].toLowerCase() === n.toLowerCase()); if (v) { voice = v.voice_id; break; } } }
 if (!voice) { const v = voices.find(v => v.category === 'premade') || voices[0]; if (!v) throw new Error('No ElevenLabs voices found'); voice = v.voice_id; }
-const tts = st.narration.map(l => l.text).join(' ');
-const body = { text: tts, model_id: s.tts_model, voice_settings: { stability: 0.5, similarity_boost: 0.75 } };
+// every line gets an ElevenLabs v3 delivery tag; lines without one default to [excited]
+const tts = st.narration.map(l => (/^\s*\[[^\]]{1,30}\]/.test(l.text) ? l.text : '[excited] ' + l.text)).join(' ');
+const body = { text: tts, model_id: s.tts_model, voice_settings: { stability: 0.0, similarity_boost: 0.75 } };
 return [{ json: { id: brief.id, story: st, voice_id: voice, body } }];`),
     http('ElevenLabs: narration', { method: 'POST', url: "={{ 'https://api.elevenlabs.io/v1/text-to-speech/' + $json.voice_id + '/with-timestamps?output_format=mp3_44100_128' }}", authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.body) }}', options: { timeout: 180000 } }, EL, { retryOnFail: true, waitBetweenTries: 5000 }),
     code('Voice file', `

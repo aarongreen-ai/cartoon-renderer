@@ -21,6 +21,7 @@ Rules for the writing:
 - Original rules only. Do not reuse any rule from PAST RULES below, or anything close to it.
 - No sexual content or innuendo, no romance involving kids, no slurs, no violence or injuries, no brands, no real people, no other creators' characters.
 - No tie-in to products or shops of the account owner. Just the story.
+- Delivery: the narrator is hyped and expressive, like a creator telling a wild story, never flat. Start every narration line with one ElevenLabs delivery tag in square brackets, and vary them: [excited], [laughing], [gasps], [sarcastic], [whispers], [shouting], [deadpan], [annoyed], [dramatic], [giggles], [sighs]. Example: "[gasps] The mayor? Forty feet up." Use ! and ? generously. Tags are not shown or counted as words.
 - The narrator is the only voice. Other characters never speak out loud. If you want to show what someone said, the narrator reports it ("Mom said I looked taller").
 - Kids may appear on screen (scale 0.75) but they are never the narrator's love interest and never speak.
 
@@ -34,7 +35,7 @@ Return only the JSON object, no commentary.
   "title": "3 to 6 words",
   "caption": "Instagram caption: one hook sentence, then a question to the viewer, then 5 hashtags",
   "keywords": ["3 to 6 single words from the narration to colour in the captions"],
-  "narration": [ {"text": "In this town, ..."}, ... ],
+  "narration": [ {"text": "[excited] In this town, ..."}, ... ],
   "sets": [ {"id": "...", "type": SET, "look": LOOK, "opts": {...}} ],
   "cast": [ {"id": "me", "set": "...", "at": [x, z], "avatar": AVATAR, "hidden": false} ],
   "crowds": [ {"id": "town", "set": "...", "count": 10, "area": [x0, z0, x1, z1], "seed": 4} ],
@@ -109,7 +110,7 @@ pop, ding, whoosh, heartbeat, door_creak, thunder, owl, music_box, lights_buzz, 
 - Each act's "who" exists. Characters who move to another set get `"set"` and `"at_pos"` in the act that moves them.
 - The rule is visible in at least three shots.
 - At least 12 shots and at least 18 acts.
-- 8 to 11 lines, 85 to 115 words, no em dashes.
+- 9 to 12 lines, 75 to 100 words (tags not counted), every line starts with a delivery tag, no em dashes.
 
 PAST STORIES (do not repeat or closely imitate the rule, the turn or the ending line):
 {{PAST_RULES}}
