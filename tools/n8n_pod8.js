@@ -18,7 +18,7 @@
     N('Make a story now (manual)', 'n8n-nodes-base.manualTrigger', 1, {}),
     code('Settings', `
 // POST: false renders a preview only (the video link shows up in "Render finished?"). Set to true once you like the results.
-const POST = false;
+const POST = true;
 return [{ json: {
   post: POST,
   instagram: 'my_town_is_wack',        // Instagram username to post to (looked up in Upload-Post)
@@ -105,7 +105,7 @@ return [{ json: { url: body.url, duration: body.duration } }];`),
 const s = $('Settings').first().json; const st = $('Parse story').first().json.story;
 const profiles = $('Upload-Post: connected accounts').first().json.profiles || [];
 const want = s.instagram.toLowerCase().replace(/[^a-z0-9]/g, '');
-const prof = profiles.find(p => String(((p.social_accounts || {}).instagram || {}).username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === want) || profiles.find(p => String(p.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === want);
+const ig = (p) => (p.social_accounts || {}).instagram || {};\nconst prof = profiles.find(p => [ig(p).handle, ig(p).username, ig(p).display_name].some(v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '') === want)) || profiles.find(p => String(p.username || '').toLowerCase().replace(/[^a-z0-9]/g, '') === want);
 if (!prof) throw new Error('Instagram ' + s.instagram + ' is not connected in Upload-Post');
 let caption = String(st.caption || st.title || '').replace(/[\\u2014\\u2013]/g, ', ').replace(/\\*/g, '').trim();
 if (!/#/.test(caption)) caption += '\\n\\n#inthistown #animation #storytime #roblox #shorts';
