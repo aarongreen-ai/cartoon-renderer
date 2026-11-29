@@ -205,6 +205,16 @@ function framing(shot, t) {
     const a = faceDirOf(ids[0], t);
     if (a != null) { const off = from.clone().sub(to); const r = Math.hypot(off.x, off.z); const ang = a + side * 0.45; from = to.clone().add(new THREE.Vector3(Math.sin(ang) * r, off.y, Math.cos(ang) * r)); }
   }
+  // single-person shots: if someone else stands between the camera and the subject, swing round until the view is clear (chosen once per shot)
+  if (['close', 'medium', 'low', 'high'].includes(kind) && ids.length === 1 && !(shot.from && shot.to)) {
+    if (shot.swing === undefined) {
+      shot.swing = 0; const t0 = shot.t0 + 0.02; const me = worldPos(ids[0], t0).p;
+      const others = castIds.filter((k) => k !== ids[0] && stateOf(k, t0).set === (shot.set || firstSet) && !stateOf(k, t0).hidden).map((k) => worldPos(k, t0).p);
+      const blocked = (f) => others.some((q) => { const ax = f.x - me.x, az = f.z - me.z, L2 = ax * ax + az * az; const u = Math.max(0, Math.min(1, ((q.x - me.x) * ax + (q.z - me.z) * az) / L2)); const dx = me.x + ax * u - q.x, dz = me.z + az * u - q.z; return u > 0.08 && Math.hypot(dx, dz) < 1.6; });
+      for (const a of [0, 0.5, -0.5, 0.95, -0.95, 1.4, -1.4]) { const off = from.clone().sub(to); off.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); if (!blocked(to.clone().add(off))) { shot.swing = a; break; } }
+    }
+    if (shot.swing) { const off = from.clone().sub(to); off.applyAxisAngle(new THREE.Vector3(0, 1, 0), shot.swing); from = to.clone().add(off); }
+  }
   return { from, to, fov };
 }
 function faceDirOf(id, t) {
