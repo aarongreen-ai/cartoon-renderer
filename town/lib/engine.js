@@ -77,6 +77,7 @@ const PRINTS = [null, null, 'star', 'stripe', 'stripes', 'bolt', 'heart', 'overa
     const av = makeAvatar(p); const s = SO(cr.set); s.g.add(av);
     const x = lerp(ar[0], ar[2], r()), z = lerp(ar[1], ar[3], r());
     const id = (cr.id || 'crowd' + ci) + ':' + i; const v = r();
+    av.userData.crowd = true;
     cast[id] = { id, a: av, set: cr.set || firstSet, home: [x, z], crowd: cr.id || 'crowd' + ci, rv: v, turn: (r() - 0.5) * 0.9, spec: { pose: cr.pose } };
   }
 });

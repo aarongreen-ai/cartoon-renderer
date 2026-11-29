@@ -64,12 +64,13 @@ export function applyEffects(a, fx, t) {
     if (!u.glowSet) { // remember materials once, add a soft halo and a light in front
       u.glowSet = []; a.traverse((o) => { if (o.isMesh && o.material && o.material.emissive) [].concat(o.material).forEach((m) => { if (!m.userData.e0) { m.userData.e0 = m.emissive.clone(); m.userData.i0 = m.emissiveIntensity; } u.glowSet.push(m); }); });
       u.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); u.halo.scale.set(7.5, 9, 1); u.halo.position.set(0, 2.9, -0.6); u.halo.renderOrder = -1; a.add(u.halo);
-      u.glow = new THREE.PointLight('#ffffff', 0, 12, 1.6); u.glow.position.set(0, 3.6, 2.4); a.add(u.glow);
+      if (u.crowd) u.glow = { intensity: 0, color: { set() {} } }; // no extra lights for crowds (each light slows every pixel)
+      else { u.glow = new THREE.PointLight('#ffffff', 0, 12, 1.6); u.glow.position.set(0, 3.6, 2.4); a.add(u.glow); }
     }
     const k = 0.85 + Math.sin(t * 5 + (u.p.seed || 0)) * 0.15;
-    u.glowSet.forEach((m) => { m.emissive.set(fx.glow); m.emissiveIntensity = 0.1 * k; });
-    u.halo.material.color.set(fx.glow); u.halo.material.opacity = 0.5 * k; u.halo.visible = true;
-    u.glow.color.set(fx.glow); u.glow.intensity = 9 * k;
+    u.glowSet.forEach((m) => { m.emissive.set(fx.glow); m.emissiveIntensity = (u.crowd ? 0.06 : 0.1) * k; });
+    u.halo.material.color.set(fx.glow); u.halo.material.opacity = (u.crowd ? 0.22 : 0.5) * k; u.halo.visible = true;
+    u.glow.color.set(fx.glow); u.glow.intensity = (u.crowd ? 0 : 9) * k;
   } else if (u.glowSet) { u.glowSet.forEach((m) => { m.emissive.copy(m.userData.e0); m.emissiveIntensity = m.userData.i0; }); u.halo.visible = false; u.glow.intensity = 0; }
   if (fx.label) { if (!u.label || u.labelText !== fx.label) { if (u.label) a.remove(u.label); u.label = makeLabel(fx.label, fx.labelColor); u.labelText = fx.label; a.add(u.label); } u.label.position.set(0, 6.3 + (fx.float || 0), 0); u.label.visible = true; } else if (u.label) u.label.visible = false;
 }
