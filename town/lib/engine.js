@@ -2,7 +2,7 @@
 // Times come only from word anchors resolved against the narration timings, so a re-recorded voice re-times the film.
 import * as THREE from 'three';
 import { makeStage, lightRig, voxelClouds, hills, LOOKS } from './world.js';
-import { makeAvatar, poseAvatar, POSES, EXPRS } from './avatar.js';
+import { makeAvatar, poseAvatar, POSES, EXPRS, setOutfit, setWear } from './avatar.js';
 import { buildProp, applyEffects, makeRain, PROPS } from './props.js';
 import { SETS } from './sets.js';
 import { bake } from './detail.js';
@@ -133,7 +133,7 @@ const ACTS = (EP.acts || []).map((a, i) => Object.assign({}, a, { t0: T(a.at), t
 const speakerWords = {}; LINES.forEach((L) => { if (L.speaker && cast[L.speaker]) for (let k = L.w0; k <= L.w1; k++) (speakerWords[L.speaker] = speakerWords[L.speaker] || []).push(WORDS[k]); });
 function stateOf(id, t) {
   const c = cast[id];
-  const st = { pos: c.home.slice(), set: c.set, pose: c.spec.pose || null, expr: c.spec.expr || 'neutral', face: c.spec.face != null ? c.spec.face : 'cam', fx: {}, fxFrom: {}, fxT: -9, hold: c.spec.hold || null, walking: null, hidden: !!c.spec.hidden, poseUntil: null };
+  const st = { outfit: c.spec.outfit || null, wear: c.spec.wear || [], pos: c.home.slice(), set: c.set, pose: c.spec.pose || null, expr: c.spec.expr || 'neutral', face: c.spec.face != null ? c.spec.face : 'cam', fx: {}, fxFrom: {}, fxT: -9, hold: c.spec.hold || null, walking: null, hidden: !!c.spec.hidden, poseUntil: null };
   for (const a of ACTS) {
     if (a.t0 > t) break;
     if (!members(a.who).includes(id)) continue;
@@ -147,6 +147,8 @@ function stateOf(id, t) {
     if (a.face !== undefined) st.face = a.face;
     if (a.hold !== undefined) st.hold = a.hold;
     if (a.show) st.hidden = false; if (a.hide) st.hidden = true;
+    if (a.outfit !== undefined) st.outfit = a.outfit;
+    if (a.wear !== undefined) st.wear = a.wear;
     if (a.fx) {
       const nf = Object.assign({}, st.fx);
       for (const k in a.fx) { let v = a.fx[k]; if (Array.isArray(v) && c.crowd != null) v = lerp(v[0], v[1], c.rv); else if (Array.isArray(v)) v = (v[0] + v[1]) / 2; if (typeof v === 'string' && c.crowd != null) v = v.replace('{n}', String(Math.round(lerp((a.fx.n || [1, 99])[0], (a.fx.n || [1, 99])[1], c.rv)))); nf[k] = v; }
@@ -304,6 +306,7 @@ function renderAt(t) {
     const pst = poseState(st, t, c); pst.talk = tk || (st.pose === 'eat' ? 0.3 + 0.4 * Math.abs(Math.sin(t * 9)) : st.pose === 'laugh' ? 0.8 : 0);
     pst.blink = st.pose === 'sleep' || blinkAt(t, c);
     pst.holdObj = holdObj(id, st.hold);
+    setOutfit(c.a, st.outfit); setWear(c.a, st.wear);
     // blend from the previous pose for a moment, unless they just changed place
     if (st.modeT != null && t - st.modeT < 0.34 && !(st.teleport != null && st.teleport >= st.modeT - 1e-3)) { const prev = stateOf(id, st.modeT - 1e-3); pst.from = poseState(prev, t, c); pst.blend = (t - st.modeT) / 0.34; }
     if (st.changed != null && !st.walking && !['sit', 'sleep', 'lie', 'sitdesk', 'kneel', 'beg'].includes(st.pose)) { const d = (t - st.changed) / 0.42; if (d >= 0 && d < 1) { pst.squash = d; pst.jump = (pst.jump || 0) + Math.max(0, Math.sin((d - 0.2) / 0.8 * Math.PI)) * 0.35; } }

@@ -13,6 +13,21 @@ Follow this shape. It is what makes these videos work.
 5. **The twist (lines 8 to 10).** A surprising, funny reversal: the rule turns on the narrator, the whole town copies the scheme and it collapses, a side character was secretly winning all along, the rule turns out to work in a ridiculous unexpected way. No life lessons.
 6. **The punchline.** End on a joke, not a moral. Deadpan, ironic, or one last absurd image. Never heartwarming, never "and that's when I learned...".
 
+Making it funny (this matters most):
+- Specific beats generic. "The mailman" is fine, "the mailman, who has been fired four times this week" is funnier. Use exact numbers, names of places in town, weird details.
+- Every line needs a laugh or a setup for one. Cut any line that only explains.
+- Rule of three: two normal examples, then one that breaks the pattern.
+- Escalate past the point of sense. Each attempt bigger and dumber than the last, and the town reacts like it is normal.
+- Callbacks: bring back something from early in the story for the ending.
+- Deadpan contrast: describe something insane in a flat, matter-of-fact way.
+- Punchlines go at the end of the line, on the last word if possible.
+- The ending should flip the rule or the scheme in a way nobody saw coming.
+
+Make the picture as funny as the words:
+- Show reactions, not just the speaker. Whenever something wild happens, put bystanders in the shot with big faces: stare, jawdrop, sideeye, disgust, sweat, laughing, starstruck, cringe, blush, crazy, evil. Crowds can react together (an act with the crowd id). Have them turn to look (`face`) at the thing.
+- Be literal. If the narration says someone is wearing something, put it on them (`wear`, `outfit`). If they eat, they hold the food with pose `eat`. If they run, they run. If something falls, it falls. The small details are the jokes.
+- Give background characters something to do in every shot: someone filming on a phone, someone fainting (pose `lie`), someone clapping, someone sneaking away.
+
 Rules for the writing:
 - 11 to 14 narration lines, 95 to 125 words total (about 40 to 50 seconds). Fast and punchy: most lines under 10 words. Spoken English, like someone telling a friend a ridiculous story.
 - Tone: creative, weird and silly. Petty town drama, roasts, absurd escalation, deadpan reactions, crude and gross-out humour are all welcome. The jokes should land for adults, not feel like a kids' show. No heartwarming arcs, no lonely grandparents on benches, no lessons about kindness or friendship.
@@ -90,11 +105,14 @@ A prop with no `at` is only seen when someone holds it (`"hold": "propId"` in an
 `{"at": ANCHOR, "who": "me" | a cast id | a crowd id | "all", ...}` with any of:
 - `"pose"`: idle (null), wave, point, armsUp, cross, reach, sit, jump, shrug, think, clap, cheer, phone, hold, present, hips, scared, cower, kneel, sad, dance, pointUp, hug, beg, sleep, lie, sitdesk, angry, stretch, facepalm, eat, drink, carry, throw, type, laugh, sneak, flex, sniff, gag
 - `"until": ANCHOR` makes the pose end there
-- `"expr"`: neutral, happy, sad, angry, shocked, worried, smug, cry, determined, blank
+- `"expr"`: neutral, happy, sad, angry, shocked, worried, smug, cry, determined, blank, and big reactions: stare (huge eyes), jawdrop, sideeye, disgust, sweat, laughing, starstruck, crazy, sleepy, cringe, blush, evil
 - `"walkTo": [x, z]` or `"runTo": [x, z]` (they turn and walk there)
 - `"face"`: "cam", "away", another cast id, or an angle in degrees
 - `"set": "id"` with `"at_pos": [x, z]` moves them to another place (do this when the story changes location)
 - `"hold": "propId"` or null
+- `"wear"`: what they have on, replacing whatever they wore before: a list of towel, bathrobe, boxers, apron, cape, tutu, sunglasses, crown, chef_hat, cowboy_hat, party_hat, headphones, halo, horns, bandana, mustache, beard, mask, clown_nose, chain, tie, bowtie, backpack, scarf, sombrero, wig, diving_goggles, life_jacket, sash, medal (an item can be `{"name": "towel", "color": "#ff8ad6"}`); `[]` takes it all off
+- `"outfit"`: change clothes mid-story: `{"shirt": "#hex", "pants": "#hex", "print": "star", "shirtless": true, "pantsless": true}`; null puts their original clothes back. "In just a towel" is `"outfit": {"shirtless": true, "pantsless": true}, "wear": ["towel"]`.
+- Cast members can start with `"wear"`, `"outfit"`, `"expr"` and `"face"` too.
 - `"show": true` / `"hide": true`
 - `"fx"`: the rule made visible, eases in over half a second and stays until changed:
   `{"float": height 0..14, "scale": 0.2..3, "glow": "#hex" or null, "label": "short text over the head, max 10 chars, empty to remove", "labelColor": "#hex"}`
