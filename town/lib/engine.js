@@ -156,7 +156,7 @@ function framing(shot, t) {
   if (shot.from && shot.to) { from = V(shot.from).add(o); to = V(shot.to).add(o); fov = shot.fov || 40; }
   else if (kind === 'aerial') { const a = s.info.aerial || { from: [0, 55, 45], to: [0, 0, -20] }; from = V(a.from).add(o); to = V(a.to).add(o); fov = 50; }
   else if (kind === 'establish') { from = new THREE.Vector3(o.x + side * 10, 9, o.z + 34); to = new THREE.Vector3(o.x, 5, o.z - 18); fov = 52; }
-  else if (kind === 'close') { const d = 8.6 * hMax / 5.3; from = center.clone().add(new THREE.Vector3(side * d * 0.18, hMax * 0.08, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.2, 0)); fov = 34; }
+  else if (kind === 'close') { const d = 8.6 * hMax / 5.3; from = center.clone().add(new THREE.Vector3(side * d * 0.18, hMax * 0.08, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.2, 0)); fov = 38; }
   else if (kind === 'medium') { const d = 17 * hMax / 5.3 + spread * 0.9; from = center.clone().add(new THREE.Vector3(side * d * 0.22, hMax * 0.05, d)); to = center.clone().add(new THREE.Vector3(0, -hMax * 0.06, 0)); fov = 38; }
   else if (kind === 'two') { const d = 15 + spread * 1.25; from = center.clone().add(new THREE.Vector3(side * d * 0.25, 0.6, d)); to = center.clone().add(new THREE.Vector3(0, -0.5, 0)); fov = 40; }
   else if (kind === 'low') { const d = 11 * hMax / 5.3 + spread; from = center.clone().add(new THREE.Vector3(side * 1.5, -hMax * 0.5, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.12, 0)); fov = 48; }
@@ -178,7 +178,7 @@ function camAt(t) {
   const e = ease(u), from = A.from.clone().lerp(B.from, e * (s.follow === false ? 0 : 1)), to = A.to.clone().lerp(B.to, e * (s.follow === false ? 0 : 1));
   const off = from.clone().sub(to); let fov = A.fov;
   const mv = s.move || 'drift';
-  if (mv === 'push') off.multiplyScalar(lerp(1.12, 0.74, e));
+  if (mv === 'push') off.multiplyScalar(lerp(1.1, (s.cam || '').startsWith('close') ? 0.9 : 0.8, e));
   else if (mv === 'pull') off.multiplyScalar(lerp(0.85, 1.2, e));
   else if (mv === 'zoom') fov = lerp(fov * 1.25, fov * 0.8, ease(clamp(u * 3, 0, 1)));
   else if (mv === 'orbit') off.applyAxisAngle(new THREE.Vector3(0, 1, 0), lerp(-0.25, 0.25, e));
@@ -276,6 +276,6 @@ function renderAt(t) {
   if (flashEl) { flashEl.style.opacity = fl.toFixed(3); flashEl.style.background = fc; }
 }
 window.renderAt = renderAt;
-window.__town = { DUR, T, SHOTS, cast, stateOf };
+window.__town = { DUR, T, SHOTS, cast, stateOf, camAt, worldPos };
 window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
 renderAt(0);
