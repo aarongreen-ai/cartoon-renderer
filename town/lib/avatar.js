@@ -118,36 +118,56 @@ export function makeAvatar(p) {
   return root;
 }
 
-// state: { expr, talk (0..1), blink, walk (phase or null), run, wave, point, armsUp, cross, facepalm, reach, sit, headTurn, headTilt, jump, lean }
+// state: { expr, talk (0..1), blink, walk (phase in cycles or null), run, pose name or flags (wave, point, armsUp, cross, facepalm, reach, sit),
+//          headTurn, headTilt, jump, lean, from (another state to blend from), blend (0..1), squash (0..1 since a change) }
+function anglesFor(st, t, p) {
+  const ph = t * 1.7 + p.seed;
+  const A = { la: 0, ra: 0, laZ: 0, raZ: 0, ll: 0, rl: 0, by: 0, lean: st.lean || 0, tilt: st.headTilt || 0, lie: 0, look: 0, sway: 0, twist: 0, headBob: 0 };
+  if (st.walk != null) {
+    const c = st.walk * Math.PI * 2, w = Math.sin(c), amp = st.run ? 1.05 : 0.62;
+    A.la = w * amp; A.ra = -w * amp; A.ll = -w * amp * 0.95; A.rl = w * amp * 0.95;
+    A.laZ = -0.08; A.raZ = 0.08; A.by = Math.abs(Math.cos(c)) * (st.run ? 0.32 : 0.14) - (st.run ? 0.1 : 0.03);
+    A.lean = st.run ? 0.22 : 0.06; A.twist = w * (st.run ? 0.1 : 0.06); A.headBob = -Math.abs(Math.cos(c)) * 0.04;
+  } else {
+    A.la = Math.sin(ph) * 0.09 + Math.sin(t * 0.7 + p.seed * 3) * 0.05; A.ra = -Math.sin(ph * 1.1 + 1) * 0.09;
+    A.laZ = -0.06 - Math.max(0, Math.sin(t * 0.9 + p.seed)) * 0.08; A.raZ = 0.06 + Math.max(0, Math.sin(t * 0.8 + p.seed * 2)) * 0.08;
+    A.look = Math.sin(t * 0.55 + p.seed * 5) * 0.22 + Math.sin(t * 1.3 + p.seed) * 0.06; A.sway = Math.sin(t * 1.1 + p.seed * 2) * 0.025;
+  }
+  if (st.talk > 0.06 && st.walk == null && !st.wave && !st.point) A.ra = -0.3 + Math.sin(t * 4 + p.seed) * 0.18;
+  if (st.wave) { A.raZ = 2.7 + Math.sin(t * 11) * 0.3; A.ra = 0; }
+  if (st.point) A.ra = -1.55;
+  if (st.armsUp) { A.laZ = -2.8; A.raZ = 2.8; A.la = A.ra = 0; }
+  if (st.cross) { A.la = A.ra = -1.3; A.laZ = 0.6; A.raZ = -0.6; }
+  if (st.facepalm) { A.ra = -2.6; A.raZ = -0.45; }
+  if (st.reach) A.la = A.ra = -1.45;
+  if (st.sit) { A.ll = A.rl = -1.57; A.by = -0.9; }
+  const k = st.pose && POSES[st.pose];
+  if (k) { const r = k(t + p.seed, st); for (const key in r) A[key === 'tilt' ? 'tilt' : key] = r[key]; if (r.lie) A.look = 0; }
+  return A;
+}
+const backOut = (u) => { const c = 1.6; u = Math.min(1, Math.max(0, u)); return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
 export function poseAvatar(a, st, t) {
   const u = a.userData, p = u.p;
   const mouth = st.talk > 0.66 ? 3 : st.talk > 0.33 ? 2 : st.talk > 0.06 ? 1 : 0;
   u.faceM.map = faceTexture(p.skin, st.expr || 'neutral', mouth, !!st.blink);
+  let A = anglesFor(st, t, p);
+  if (st.from && st.blend != null && st.blend < 1) { // ease from the previous pose, with a little overshoot
+    const B = anglesFor(st.from, t, p), e = backOut(st.blend), e2 = st.blend * st.blend * (3 - 2 * st.blend);
+    const C = {}; for (const k in A) C[k] = B[k] + (A[k] - B[k]) * (k === 'lie' || k === 'by' ? e2 : e); A = C;
+  }
   const ph = t * 1.7 + p.seed;
-  u.torso.rotation.set(0, 0, 0);
-  // idle life: slow look-around and a gentle sway, so nobody stands frozen
-  const look = st.walk == null ? Math.sin(t * 0.55 + p.seed * 5) * 0.22 + Math.sin(t * 1.3 + p.seed) * 0.06 : 0;
-  u.body.rotation.z = st.walk == null ? Math.sin(t * 1.1 + p.seed * 2) * 0.025 : 0;
-  u.head.rotation.set(0, (st.headTurn || 0) + look, Math.sin(ph) * 0.02 + (st.talk > 0.06 ? Math.sin(t * 8 + p.seed) * 0.03 : 0));
-  let la = 0, ra = 0, laZ = 0, raZ = 0, ll = 0, rl = 0, by = 0;
-  if (st.walk != null) { const w = Math.sin(st.walk * Math.PI * 2), amp = st.run ? 1.0 : 0.6; la = w * amp; ra = -w * amp; ll = -w * amp; rl = w * amp; by = Math.abs(Math.cos(st.walk * Math.PI * 2)) * (st.run ? 0.18 : 0.06); }
-  else { la = Math.sin(ph) * 0.09 + Math.sin(t * 0.7 + p.seed * 3) * 0.05; ra = -Math.sin(ph * 1.1 + 1) * 0.09; laZ = -0.05 - Math.max(0, Math.sin(t * 0.9 + p.seed)) * 0.08; raZ = 0.05 + Math.max(0, Math.sin(t * 0.8 + p.seed * 2)) * 0.08; }
-  if (st.talk > 0.06 && st.walk == null && !st.wave && !st.point) ra = -0.3 + Math.sin(t * 4 + p.seed) * 0.18;
-  if (st.wave) { raZ = 2.7 + Math.sin(t * 11) * 0.3; ra = 0; }
-  if (st.point) ra = -1.55;
-  if (st.armsUp) { laZ = -2.8; raZ = 2.8; la = ra = 0; }
-  if (st.cross) { la = ra = -1.3; laZ = 0.6; raZ = -0.6; }
-  if (st.facepalm) { ra = -2.6; raZ = -0.45; }
-  if (st.reach) la = ra = -1.45;
-  if (st.sit) { ll = rl = -1.57; by = -0.9; }
-  let lean = st.lean || 0, lie = 0, tilt = st.headTilt || 0;
-  const k = st.pose && POSES[st.pose];
-  if (k) { const r = k(t + p.seed, st); if (r.la != null) la = r.la; if (r.ra != null) ra = r.ra; if (r.laZ != null) laZ = r.laZ; if (r.raZ != null) raZ = r.raZ; if (r.ll != null) ll = r.ll; if (r.rl != null) rl = r.rl; if (r.by != null) by = r.by; if (r.lean != null) lean = r.lean; if (r.lie) lie = r.lie; if (r.tilt != null) tilt = r.tilt; }
-  u.torso.rotation.x = lean; u.head.rotation.x = tilt;
-  u.arms[0].rotation.set(la, 0, laZ); u.arms[1].rotation.set(ra, 0, raZ);
-  u.legs[0].rotation.set(ll, 0, 0); u.legs[1].rotation.set(rl, 0, 0);
-  u.body.position.y = by + (st.jump || 0);
-  u.body.rotation.x = lie; if (lie) u.body.position.y += 0.5; u.body.position.z = lie ? 2.6 : 0;
+  u.torso.rotation.set(A.lean, A.twist, 0);
+  u.torso.scale.set(1, 1 + Math.sin(t * 2.3 + p.seed) * 0.012, 1); // breathing
+  u.head.rotation.set(A.tilt, (st.headTurn || 0) + A.look - A.twist * 0.8, Math.sin(ph) * 0.02 + (st.talk > 0.06 ? Math.sin(t * 8 + p.seed) * 0.03 : 0));
+  u.head.position.y = (u.headY0 != null ? u.headY0 : (u.headY0 = u.head.position.y)) + A.headBob;
+  u.arms[0].rotation.set(A.la, 0, A.laZ); u.arms[1].rotation.set(A.ra, 0, A.raZ);
+  u.legs[0].rotation.set(A.ll, 0, 0); u.legs[1].rotation.set(A.rl, 0, 0);
+  u.body.position.y = A.by + (st.jump || 0);
+  u.body.rotation.set(A.lie, 0, A.sway);
+  if (Math.abs(A.lie) > 0.01) { const k = Math.min(1, Math.abs(A.lie) / (Math.PI / 2)); u.body.position.y += 0.5 * k; u.body.position.z = 2.6 * k; } else u.body.position.z = 0;
+  // squash and stretch right after a change of pose or expression
+  const sq = st.squash != null && st.squash < 1 ? Math.sin(st.squash * Math.PI * 2) * (1 - st.squash) * 0.09 : 0;
+  u.body.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
   // something held in the right hand (a prop object passed in st.holdObj)
   if (st.holdObj !== u.held) { if (u.held) u.arms[1].remove(u.held); u.held = st.holdObj || null; if (u.held) { u.held.position.set(0, -1.95, 0.35); u.arms[1].add(u.held); } }
 }

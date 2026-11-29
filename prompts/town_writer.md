@@ -98,6 +98,7 @@ A prop with no `at` is only seen when someone holds it (`"hold": "propId"` in an
 `{"at": ANCHOR, "set": "id", "cam": CAM, "move": MOVE, "look": LOOK}` (the first shot needs no `at`)
 - CAM: `aerial` (high over the set, great opener), `establish` (wide view of the place), `wide` or `wide:id,id` (everyone present), `medium:id` (full body), `close:id` (head and shoulders, for reactions and the last line), `two:id,id`, `low:id` (looking up, makes someone big), `high:id` (looking down, makes someone small), `over:id,id` (over the first one's shoulder at the second), `prop:propId` (the object).
 - MOVE: `push` (slow in), `pull` (slow out), `zoom` (quick punch in, for a reveal), `orbit`, `rise`, `pan`, `drift`.
+- The places are detailed, so show them: use `wide`, `two` and `medium` for most shots, `aerial` or `establish` whenever the story arrives somewhere new, and keep `close` for at most three big reactions.
 - The set of a shot must be where the characters in it are at that moment.
 - Keep tall props (podium, counter, sofa) beside or behind the person they belong to, not between them and the camera (the camera sits at positive z).
 - Labels show in every shot except close-ups, so introduce a label on a wide or medium shot.

@@ -5,6 +5,7 @@ import { makeStage, lightRig, voxelClouds, hills, LOOKS } from './world.js';
 import { makeAvatar, poseAvatar, POSES, EXPRS } from './avatar.js';
 import { buildProp, applyEffects, makeRain, PROPS } from './props.js';
 import { SETS } from './sets.js';
+import { bake } from './detail.js';
 
 const EP = window.EP;
 const W = EP.width || 720, H = EP.height || 1280;
@@ -46,8 +47,10 @@ const setObjs = {};
   const builder = SETS[s.type] || SETS.street;
   const info = builder(g, Object.assign({ seed: 11 + i * 7, night: /night/.test(look) }, s.opts || {})) || {};
   if (!info.interior && !info.plain) { const deco = new THREE.Group(); g.add(deco); voxelClouds(deco, 4 + i, 16); hills(deco); }
+  bake(g); // merge static meshes per material
+  const statics = []; g.traverse((o) => { if (o.isMesh && !(o.material && o.material.transparent) && o.geometry.attributes.position.count > 30) statics.push(o); });
   g.visible = false;
-  setObjs[s.id] = { g, spec: s, info, look, interior: !!info.interior, origin: g.position.clone() };
+  setObjs[s.id] = { g, spec: s, info, look, interior: !!info.interior, origin: g.position.clone(), statics };
 });
 const firstSet = Object.keys(setObjs)[0];
 const SO = (id) => setObjs[id] || setObjs[firstSet];
@@ -102,9 +105,11 @@ function stateOf(id, t) {
   for (const a of ACTS) {
     if (a.t0 > t) break;
     if (!members(a.who).includes(id)) continue;
+    if (a.set || a.at_pos) st.teleport = a.t0;
     if (a.set) st.set = a.set;
     if (a.at_pos) st.pos = a.at_pos.slice();
     if (a.pose !== undefined || a.expr || a.fx) st.changed = a.t0;
+    if (a.pose !== undefined || a.hold !== undefined) st.modeT = a.t0;
     if (a.pose !== undefined) { st.pose = a.pose; st.poseUntil = a.t1; st.poseT0 = a.t0; }
     if (a.expr) st.expr = a.expr;
     if (a.face !== undefined) st.face = a.face;
@@ -119,11 +124,13 @@ function stateOf(id, t) {
       const to = a.walkTo || a.runTo, run = !!a.runTo, from = st.pos.slice();
       const d = Math.hypot(to[0] - from[0], to[1] - from[1]); const sp = run ? 9 : 4.5;
       const t1 = a.t1 != null ? Math.max(a.t1, a.t0 + 0.3) : a.t0 + Math.max(0.4, d / sp);
-      if (t < t1) { const u = (t - a.t0) / (t1 - a.t0); st.pos = [lerp(from[0], to[0], u), lerp(from[1], to[1], u)]; st.walking = { run, dir: Math.atan2(to[0] - from[0], to[1] - from[1]), phase: (t - a.t0) * (run ? 2.6 : 1.7) }; }
-      else { st.pos = to.slice(); st.walking = null; }
+      st.modeT = a.t0;
+      if (t < t1) { const u = (t - a.t0) / (t1 - a.t0); const ue = u - Math.sin(u * Math.PI * 2) / (Math.PI * 2) * 0.6; // ease in and out
+        st.pos = [lerp(from[0], to[0], ue), lerp(from[1], to[1], ue)]; st.walking = { run, dir: Math.atan2(to[0] - from[0], to[1] - from[1]), phase: (d * ue) / (run ? 5.2 : 3.4) }; }
+      else { st.pos = to.slice(); st.walking = null; st.modeT = t1; }
     }
   }
-  if (st.poseUntil != null && t >= st.poseUntil) st.pose = null;
+  if (st.poseUntil != null && t >= st.poseUntil) { st.pose = null; st.modeT = Math.max(st.modeT || 0, st.poseUntil); }
   st.fxNow = curFx(st, t);
   return st;
 }
@@ -148,19 +155,20 @@ function framing(shot, t) {
   if (shot.from && shot.to) { from = V(shot.from).add(o); to = V(shot.to).add(o); fov = shot.fov || 40; }
   else if (kind === 'aerial') { const a = s.info.aerial || { from: [0, 55, 45], to: [0, 0, -20] }; from = V(a.from).add(o); to = V(a.to).add(o); fov = 50; }
   else if (kind === 'establish') { from = new THREE.Vector3(o.x + side * 10, 9, o.z + 34); to = new THREE.Vector3(o.x, 5, o.z - 18); fov = 52; }
-  else if (kind === 'close') { const d = 6.5 * hMax / 5.3; from = center.clone().add(new THREE.Vector3(side * d * 0.18, hMax * 0.08, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.2, 0)); fov = 34; }
-  else if (kind === 'medium') { const d = 14 * hMax / 5.3 + spread * 0.9; from = center.clone().add(new THREE.Vector3(side * d * 0.22, hMax * 0.05, d)); to = center.clone().add(new THREE.Vector3(0, -hMax * 0.06, 0)); fov = 38; }
-  else if (kind === 'two') { const d = 12 + spread * 1.25; from = center.clone().add(new THREE.Vector3(side * d * 0.25, 0.6, d)); to = center.clone().add(new THREE.Vector3(0, -0.5, 0)); fov = 40; }
-  else if (kind === 'low') { const d = 8 * hMax / 5.3 + spread; from = center.clone().add(new THREE.Vector3(side * 1.5, -hMax * 0.5, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.12, 0)); fov = 48; }
+  else if (kind === 'close') { const d = 8.6 * hMax / 5.3; from = center.clone().add(new THREE.Vector3(side * d * 0.18, hMax * 0.08, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.2, 0)); fov = 34; }
+  else if (kind === 'medium') { const d = 17 * hMax / 5.3 + spread * 0.9; from = center.clone().add(new THREE.Vector3(side * d * 0.22, hMax * 0.05, d)); to = center.clone().add(new THREE.Vector3(0, -hMax * 0.06, 0)); fov = 38; }
+  else if (kind === 'two') { const d = 15 + spread * 1.25; from = center.clone().add(new THREE.Vector3(side * d * 0.25, 0.6, d)); to = center.clone().add(new THREE.Vector3(0, -0.5, 0)); fov = 40; }
+  else if (kind === 'low') { const d = 11 * hMax / 5.3 + spread; from = center.clone().add(new THREE.Vector3(side * 1.5, -hMax * 0.5, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.12, 0)); fov = 48; }
   else if (kind === 'high') { const d = 10 + spread; from = center.clone().add(new THREE.Vector3(side * 2, 12, d * 0.8)); to = center.clone().add(new THREE.Vector3(0, -2, 0)); fov = 44; }
   else if (kind === 'over') { // over the shoulder of the first id, looking at the second
     const A = P[0] ? P[0].p : center, B = P[1] ? P[1].p.clone().setY(P[1].p.y + P[1].h * 0.7) : center; const dir = B.clone().sub(A).setY(0).normalize();
     from = A.clone().add(new THREE.Vector3(-dir.z * 1.6 * side, 5.6, dir.x * 1.6 * side)).add(dir.clone().multiplyScalar(-4)); to = B; fov = 38;
   }
   else if (kind === 'prop') { const pr = props[arg]; let pp = center, sz = 3; if (pr) { const bx = new THREE.Box3().setFromObject(pr.o); pp = bx.getCenter(new THREE.Vector3()); const v = bx.getSize(new THREE.Vector3()); sz = Math.max(v.x, v.y, v.z, 1.5); } const d = Math.max(7, sz * 3.4); from = pp.clone().add(new THREE.Vector3(side * d * 0.15, d * 0.12, d)); to = pp.clone(); fov = 36; }
-  else { const d = 20 + spread * 1.1; from = center.clone().add(new THREE.Vector3(side * d * 0.3, 3.2, d)); to = center.clone().add(new THREE.Vector3(0, -1.2, 0)); fov = 44; }
+  else { const d = 16 + spread * 0.9; from = center.clone().add(new THREE.Vector3(side * d * 0.25, 1.6, d)); to = center.clone().add(new THREE.Vector3(0, -0.4, 0)); fov = 46; }
   return { from, to, fov };
 }
+const ray = new THREE.Raycaster();
 function camAt(t) {
   let s = SHOTS[0]; for (const x of SHOTS) if (x.t0 <= t) s = x;
   const u = (t - s.t0) / Math.max(0.1, s.t1 - s.t0);
@@ -178,7 +186,14 @@ function camAt(t) {
   let pos = to.clone().add(off);
   if (mv === 'pan') { const sv = new THREE.Vector3(off.z, 0, -off.x).normalize().multiplyScalar(lerp(-3, 3, e)); pos.add(sv); to.add(sv); }
   if (s.fx === 'shake' || (s.shake_at && Math.abs(t - T(s.shake_at)) < 0.5)) { const k = 0.25; pos.x += Math.sin(t * 61) * k; pos.y += Math.sin(t * 47) * k; }
+  // gentle handheld drift
+  pos.x += Math.sin(t * 0.83 + s.i) * 0.07 + Math.sin(t * 2.1) * 0.02; pos.y += Math.sin(t * 1.17 + s.i * 2) * 0.05; to.x += Math.sin(t * 0.61 + s.i) * 0.04;
   pos.y = Math.max(pos.y, 0.7);
+  { const so3 = SO(s.set), cb = so3.info.camBox, o3 = so3.origin; if (cb) { if (cb.x) pos.x = clamp(pos.x, o3.x + cb.x[0], o3.x + cb.x[1]); if (cb.z) pos.z = clamp(pos.z, o3.z + cb.z[0], o3.z + cb.z[1]); if (cb.y) pos.y = clamp(pos.y, cb.y[0], cb.y[1]); } }
+  // if a wall or house sits between the camera and the subject, move the camera in front of it
+  // (worked out once per shot from its start, middle and end, so the camera never pops mid-shot)
+  if (s.lim === undefined) { s.lim = null; let lim = Infinity; for (const f of [0.02, 0.5, 0.98]) { const c = camAt(s.t0 + (s.t1 - s.t0) * f); const dir = c.pos.clone().sub(c.to); const dist = dir.length(); ray.set(c.to, dir.normalize()); ray.far = dist; const hit = ray.intersectObjects(SO(s.set).statics, false)[0]; if (hit && hit.distance > 6) lim = Math.min(lim, hit.distance - 0.6); } s.lim = lim; }
+  if (s.lim && s.lim < Infinity) { const dir = pos.clone().sub(to); if (dir.length() > s.lim) pos.copy(to).add(dir.normalize().multiplyScalar(s.lim)); }
   const so = SO(s.set); if (so.interior) { pos.x = clamp(pos.x, so.origin.x - 13, so.origin.x + 13); pos.y = Math.min(pos.y, 11); }
   // cut punch: start each shot a touch closer
   const punch = 1 - 0.07 * Math.max(0, 1 - (t - s.t0) / 0.3); pos = to.clone().add(pos.clone().sub(to).multiplyScalar(punch));
@@ -200,6 +215,20 @@ const flashEl = document.getElementById('flash');
 const FLASHES = (EP.flashes || []).map((f) => ({ t: T(f.at), color: f.color || '#ffffff' }));
 
 // ---------- per-frame
+function poseState(st, t, c) {
+  const pose = st.pose, pst = { expr: EXPRS.includes(st.expr) ? st.expr : 'neutral' };
+  if (st.walking) { pst.walk = st.walking.phase; pst.run = st.walking.run; }
+  else if (pose && POSES[pose]) pst.pose = pose;
+  else if (pose) pst[pose] = pose === 'jump' ? Math.abs(Math.sin((t - (st.poseT0 || 0)) * 6)) * 1.4 : true;
+  return pst;
+}
+function blinkAt(t, c) { const per = 2.6 + (c.rv || 0.4) * 2.2, ph = (t + (c.rv || 0) * 7) % per; return ph > per - 0.12 || (ph > per * 0.5 && ph < per * 0.5 + 0.1 && (c.rv || 0) > 0.6); }
+// turn smoothly: average where they want to face over the last moment
+function smoothYaw(id, st, wp, camPos, t) {
+  let sx = 0, sz = 0; const t0 = Math.max(st.teleport != null ? st.teleport : -9, t - 0.3);
+  for (let k = 0; k < 5; k++) { const tt = t - k * 0.075; if (tt < t0) break; const s2 = k ? stateOf(id, tt) : st; const a = faceAngle(s2, wp, camPos, tt); const w = 5 - k; sx += Math.sin(a) * w; sz += Math.cos(a) * w; }
+  return Math.atan2(sx, sz);
+}
 function faceAngle(st, wp, camPos, t) {
   if (st.walking) return st.walking.dir;
   const f = st.face;
@@ -225,14 +254,14 @@ function renderAt(t) {
     if (!c.a.visible) continue;
     c.a.position.set(st.pos[0], 0, st.pos[1]);
     const wp = c.a.getWorldPosition(new THREE.Vector3());
-    c.a.rotation.set(0, faceAngle(st, wp, cam.pos, t) + (c.turn || 0), 0);
+    c.a.rotation.set(0, smoothYaw(id, st, wp, cam.pos, t) + (c.turn || 0), 0);
     const tk = talking(id, t);
-    const pose = st.pose, pst = { expr: EXPRS.includes(st.expr) ? st.expr : 'neutral', talk: tk, blink: pose === 'sleep' || ((t + (c.rv || 0) * 3) % 3.1) > 3.0 };
-    if (st.walking) { pst.walk = st.walking.phase; pst.run = st.walking.run; }
-    else if (pose && POSES[pose]) pst.pose = pose;
-    else if (pose) pst[pose] = pose === 'jump' ? Math.abs(Math.sin((t - (st.poseT0 || 0)) * 6)) * 1.4 : true;
+    const pst = poseState(st, t, c); pst.talk = tk;
+    pst.blink = st.pose === 'sleep' || blinkAt(t, c);
     pst.holdObj = holdObj(id, st.hold);
-    if (st.changed != null && !st.walking && st.pose !== 'sit' && st.pose !== 'sleep' && st.pose !== 'lie') { const d = (t - st.changed) / 0.32; if (d >= 0 && d < 1) pst.jump = (pst.jump || 0) + Math.sin(d * Math.PI) * 0.55; }
+    // blend from the previous pose for a moment, unless they just changed place
+    if (st.modeT != null && t - st.modeT < 0.34 && !(st.teleport != null && st.teleport >= st.modeT - 1e-3)) { const prev = stateOf(id, st.modeT - 1e-3); pst.from = poseState(prev, t, c); pst.blend = (t - st.modeT) / 0.34; }
+    if (st.changed != null && !st.walking && !['sit', 'sleep', 'lie', 'sitdesk', 'kneel', 'beg'].includes(st.pose)) { const d = (t - st.changed) / 0.42; if (d >= 0 && d < 1) { pst.squash = d; pst.jump = (pst.jump || 0) + Math.max(0, Math.sin((d - 0.2) / 0.8 * Math.PI)) * 0.35; } }
     poseAvatar(c.a, pst, t);
     applyEffects(c.a, st.fxNow, t);
     if (c.a.userData.label && /^close/.test(String(cam.shot.cam))) c.a.userData.label.visible = false; // labels sit above the frame in close-ups
