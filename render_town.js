@@ -13,9 +13,9 @@ const work = path.join(here, 'work_town');
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(path.join(work, 'dl'), { recursive: true });
 const proj = path.join(work, 'proj');
-const TEMPO = ep.tempo || 1.1;     // overall speed-up, like the reels
-const PITCH = ep.pitch || 1.05;    // slight lift for energy (adult narrator, not a character voice)
-const MAX_GAP = 0.32;              // longest pause kept between words
+const TEMPO = ep.tempo || 1.22;    // overall speed-up, like the reels
+const PITCH = ep.pitch || 1.17;    // brighter, squeakier cartoon narrator (a pitch effect on an adult voice)
+const MAX_GAP = 0.18;              // longest pause kept between words
 const sh = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }).toString();
 const dur = (f) => parseFloat(sh('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]));
 

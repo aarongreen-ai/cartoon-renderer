@@ -125,10 +125,13 @@ export function poseAvatar(a, st, t) {
   u.faceM.map = faceTexture(p.skin, st.expr || 'neutral', mouth, !!st.blink);
   const ph = t * 1.7 + p.seed;
   u.torso.rotation.set(0, 0, 0);
-  u.head.rotation.set(0, st.headTurn || 0, Math.sin(ph) * 0.02 + (st.talk > 0.06 ? Math.sin(t * 8 + p.seed) * 0.03 : 0));
+  // idle life: slow look-around and a gentle sway, so nobody stands frozen
+  const look = st.walk == null ? Math.sin(t * 0.55 + p.seed * 5) * 0.22 + Math.sin(t * 1.3 + p.seed) * 0.06 : 0;
+  u.body.rotation.z = st.walk == null ? Math.sin(t * 1.1 + p.seed * 2) * 0.025 : 0;
+  u.head.rotation.set(0, (st.headTurn || 0) + look, Math.sin(ph) * 0.02 + (st.talk > 0.06 ? Math.sin(t * 8 + p.seed) * 0.03 : 0));
   let la = 0, ra = 0, laZ = 0, raZ = 0, ll = 0, rl = 0, by = 0;
   if (st.walk != null) { const w = Math.sin(st.walk * Math.PI * 2), amp = st.run ? 1.0 : 0.6; la = w * amp; ra = -w * amp; ll = -w * amp; rl = w * amp; by = Math.abs(Math.cos(st.walk * Math.PI * 2)) * (st.run ? 0.18 : 0.06); }
-  else { la = Math.sin(ph) * 0.03; ra = -Math.sin(ph) * 0.03; }
+  else { la = Math.sin(ph) * 0.09 + Math.sin(t * 0.7 + p.seed * 3) * 0.05; ra = -Math.sin(ph * 1.1 + 1) * 0.09; laZ = -0.05 - Math.max(0, Math.sin(t * 0.9 + p.seed)) * 0.08; raZ = 0.05 + Math.max(0, Math.sin(t * 0.8 + p.seed * 2)) * 0.08; }
   if (st.talk > 0.06 && st.walk == null && !st.wave && !st.point) ra = -0.3 + Math.sin(t * 4 + p.seed) * 0.18;
   if (st.wave) { raZ = 2.7 + Math.sin(t * 11) * 0.3; ra = 0; }
   if (st.point) ra = -1.55;

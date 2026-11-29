@@ -15,10 +15,11 @@ Follow this shape. It is what makes these videos work.
 6. **The closing line.** One short line that lands the point. Warm, a little wise, never preachy. It can echo the rule.
 
 Rules for the writing:
-- 8 to 11 narration lines, 85 to 115 words total. Short sentences. Spoken English, like a kid-at-heart telling a friend.
+- 9 to 12 narration lines, 75 to 100 words total. Fast and punchy: most lines under 10 words. Spoken English, like someone telling a friend a ridiculous story.
+- Tone: silly, chaotic and a bit cheeky. Petty town drama, roasts, absurd escalation, deadpan reactions, mild gross-out. The jokes should land for teens and adults, not feel like a kids' show. A sincere beat near the end is fine, but keep it quick and undercut it with a joke if you can.
 - No em dashes. Use commas or full stops.
 - Original rules only. Do not reuse any rule from PAST RULES below, or anything close to it.
-- Family friendly: no romance between kids, no violence, no injuries, no bathroom humour, no brands, no real people, no other creators' characters.
+- No sexual content or innuendo, no romance involving kids, no slurs, no violence or injuries, no brands, no real people, no other creators' characters.
 - No tie-in to products or shops of the account owner. Just the story.
 - The narrator is the only voice. Other characters never speak out loud. If you want to show what someone said, the narrator reports it ("Mom said I looked taller").
 - Kids may appear on screen (scale 0.75) but they are never the narrator's love interest and never speak.
@@ -98,7 +99,7 @@ A prop with no `at` is only seen when someone holds it (`"hold": "propId"` in an
 - The set of a shot must be where the characters in it are at that moment.
 - Keep tall props (podium, counter, sofa) beside or behind the person they belong to, not between them and the camera (the camera sits at positive z).
 - Labels show in every shot except close-ups, so introduce a label on a wide or medium shot.
-Pacing: something new on screen at least every 2 seconds (a cut, a pose, a label, a prop popping in). Open on `aerial` or `establish` on the word "town". End on `close:me`.
+Pacing: a new shot every 1.5 to 3 seconds (roughly one or two per narration line), and inside each shot at least one thing happens (a pose change, a walk or run, an expression, a label, a prop popping in). Nobody stands still for a whole line: give the people in every shot an act. Favour big readable reactions (shocked, cheer, facepalm, cower, dance, run). Open on `aerial` or `establish` on the word "town". End on `close:me`.
 
 ### SOUND names
 pop, ding, whoosh, heartbeat, door_creak, thunder, owl, music_box, lights_buzz, flashlight_click, creepy_footsteps, whisper. Use 2 to 6, on reveals. Music is added automatically.
@@ -107,6 +108,7 @@ pop, ding, whoosh, heartbeat, door_creak, thunder, owl, music_box, lights_buzz, 
 - Every anchor's word really appears in that line.
 - Each act's "who" exists. Characters who move to another set get `"set"` and `"at_pos"` in the act that moves them.
 - The rule is visible in at least three shots.
+- At least 12 shots and at least 18 acts.
 - 8 to 11 lines, 85 to 115 words, no em dashes.
 
 PAST STORIES (do not repeat or closely imitate the rule, the turn or the ending line):

@@ -104,6 +104,7 @@ function stateOf(id, t) {
     if (!members(a.who).includes(id)) continue;
     if (a.set) st.set = a.set;
     if (a.at_pos) st.pos = a.at_pos.slice();
+    if (a.pose !== undefined || a.expr || a.fx) st.changed = a.t0;
     if (a.pose !== undefined) { st.pose = a.pose; st.poseUntil = a.t1; st.poseT0 = a.t0; }
     if (a.expr) st.expr = a.expr;
     if (a.face !== undefined) st.face = a.face;
@@ -168,19 +169,19 @@ function camAt(t) {
   const e = ease(u), from = A.from.clone().lerp(B.from, e * (s.follow === false ? 0 : 1)), to = A.to.clone().lerp(B.to, e * (s.follow === false ? 0 : 1));
   const off = from.clone().sub(to); let fov = A.fov;
   const mv = s.move || 'drift';
-  if (mv === 'push') off.multiplyScalar(lerp(1.08, 0.82, e));
+  if (mv === 'push') off.multiplyScalar(lerp(1.12, 0.74, e));
   else if (mv === 'pull') off.multiplyScalar(lerp(0.85, 1.2, e));
   else if (mv === 'zoom') fov = lerp(fov * 1.25, fov * 0.8, ease(clamp(u * 3, 0, 1)));
   else if (mv === 'orbit') off.applyAxisAngle(new THREE.Vector3(0, 1, 0), lerp(-0.25, 0.25, e));
   else if (mv === 'rise') { off.y += lerp(-2, 6, e); }
-  else if (mv === 'drift') off.multiplyScalar(lerp(1.03, 0.97, e));
+  else if (mv === 'drift') off.multiplyScalar(lerp(1.08, 0.9, e));
   let pos = to.clone().add(off);
   if (mv === 'pan') { const sv = new THREE.Vector3(off.z, 0, -off.x).normalize().multiplyScalar(lerp(-3, 3, e)); pos.add(sv); to.add(sv); }
   if (s.fx === 'shake' || (s.shake_at && Math.abs(t - T(s.shake_at)) < 0.5)) { const k = 0.25; pos.x += Math.sin(t * 61) * k; pos.y += Math.sin(t * 47) * k; }
   pos.y = Math.max(pos.y, 0.7);
   const so = SO(s.set); if (so.interior) { pos.x = clamp(pos.x, so.origin.x - 13, so.origin.x + 13); pos.y = Math.min(pos.y, 11); }
   // cut punch: start each shot a touch closer
-  const punch = 1 - 0.035 * Math.max(0, 1 - (t - s.t0) / 0.25); pos = to.clone().add(pos.clone().sub(to).multiplyScalar(punch));
+  const punch = 1 - 0.07 * Math.max(0, 1 - (t - s.t0) / 0.3); pos = to.clone().add(pos.clone().sub(to).multiplyScalar(punch));
   return { shot: s, pos, to, fov };
 }
 
@@ -231,6 +232,7 @@ function renderAt(t) {
     else if (pose && POSES[pose]) pst.pose = pose;
     else if (pose) pst[pose] = pose === 'jump' ? Math.abs(Math.sin((t - (st.poseT0 || 0)) * 6)) * 1.4 : true;
     pst.holdObj = holdObj(id, st.hold);
+    if (st.changed != null && !st.walking && st.pose !== 'sit' && st.pose !== 'sleep' && st.pose !== 'lie') { const d = (t - st.changed) / 0.32; if (d >= 0 && d < 1) pst.jump = (pst.jump || 0) + Math.sin(d * Math.PI) * 0.55; }
     poseAvatar(c.a, pst, t);
     applyEffects(c.a, st.fxNow, t);
     if (c.a.userData.label && /^close/.test(String(cam.shot.cam))) c.a.userData.label.visible = false; // labels sit above the frame in close-ups
