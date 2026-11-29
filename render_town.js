@@ -41,7 +41,7 @@ const isCol = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 const num = (x, a, b, d) => { x = +x; return isFinite(x) ? Math.max(a, Math.min(b, x)) : d; };
 function sanitize(ep) {
   const nL = (ep.narration || []).length;
-  ep.narration = (ep.narration || []).filter((l) => l && l.text).slice(0, 24).map((l) => ({ text: String(l.text).replace(/\s+/g, ' ').trim(), speaker: l.speaker || null }));
+  ep.narration = (ep.narration || []).filter((l) => l && l.text).slice(0, 24).map((l) => ({ text: String(l.text).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(), speaker: l.speaker || null })).filter((l) => l.text);
   const fixA = (a) => { if (a === 'start' || a === 'end') return a; if (!a || typeof a !== 'object') return 'start'; if (a.line != null) a.line = Math.max(0, Math.min(nL - 1, a.line | 0)); return a; };
   ep.sets = (ep.sets || []).filter((s) => s && s.id).slice(0, 4).map((s) => ({ id: String(s.id), type: SET_TYPES.includes(s.type) ? s.type : 'street', look: LOOKS.includes(s.look) ? s.look : (/home|kitchen|bedroom|school|store/.test(s.type) ? 'indoor' : 'day'), opts: Object.fromEntries(Object.entries(s.opts || {}).filter(([k, v]) => ['wall', 'roof', 'accent', 'board', 'sign', 'floor'].includes(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 40)])) }));
   if (!ep.sets.length) ep.sets = [{ id: 'street', type: 'street', look: 'day' }];
@@ -68,13 +68,15 @@ function sanitize(ep) {
 function wordsFromAlignment(lines, al) {
   const ch = al.characters, st = al.character_start_times_seconds, en = al.character_end_times_seconds;
   const words = []; let cur = null;
+  let inTag = false;
   for (let i = 0; i < ch.length; i++) {
+    if (ch[i] === '[') { inTag = true; continue; } if (inTag) { if (ch[i] === ']') inTag = false; continue; }
     if (/\s/.test(ch[i])) { if (cur) { words.push(cur); cur = null; } continue; }
     if (!cur) cur = { w: '', s: st[i], e: en[i] }; cur.w += ch[i]; cur.e = en[i];
   }
   if (cur) words.push(cur);
   let k = 0;
-  lines.forEach((ln) => { const n = ln.text.split(/\s+/).filter(Boolean).length; ln.words = words.slice(k, k + n).map((w) => ({ w: w.w, s: w.s, e: w.e })); k += n; });
+  lines.forEach((ln) => { const n = ln.text.split(/\s+/).filter(Boolean).length; /* text here is already free of [tags] */ ln.words = words.slice(k, k + n).map((w) => ({ w: w.w, s: w.s, e: w.e })); k += n; });
 }
 
 (async () => {
