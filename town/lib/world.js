@@ -184,7 +184,7 @@ export function townStreet(scene, o) {
 export const LOOKS = {
   day: { sky: ['#3c9cff', '#cfeeff'], fog: '#cfeeff', hemiSky: '#dff1ff', hemiGround: '#b9a27c', hemi: 1.25, sun: '#fff3dc', sunI: 2.8, sunDir: [40, 70, 30], exposure: 1.05, bloom: 0.35, fill: 0 },
   morning: { sky: ['#7ab8ff', '#ffe9cf'], fog: '#ffe9cf', hemiSky: '#e8f0ff', hemiGround: '#b9a27c', hemi: 1.1, sun: '#ffe2b8', sunI: 2.4, sunDir: [70, 35, 30], exposure: 1.05, bloom: 0.4, fill: 0 },
-  sunset: { sky: ['#5b3c9e', '#ff9a5a'], fog: '#ffab72', hemiSky: '#ffc59a', hemiGround: '#6a4a5a', hemi: 0.9, sun: '#ffa060', sunI: 2.6, sunDir: [80, 18, -10], exposure: 1.1, bloom: 0.55, fill: 0 },
+  sunset: { sky: ['#5b3c9e', '#ff9a5a'], fog: '#ffab72', hemiSky: '#ffd2ad', hemiGround: '#8a6a6a', hemi: 1.3, sun: '#ffb070', sunI: 2.4, sunDir: [60, 40, 20], exposure: 1.1, bloom: 0.55, fill: 0 },
   night: { sky: ['#070b26', '#24306a'], fog: '#1a2250', hemiSky: '#6a7bd8', hemiGround: '#1b1630', hemi: 0.55, sun: '#9fb4ff', sunI: 0.7, sunDir: [-30, 60, 20], exposure: 1.15, bloom: 0.9, fill: 1.0, fillColor: '#ffcf8a', stars: true },
   indoor: { sky: ['#f6efe4', '#f6efe4'], fog: '#f6efe4', hemiSky: '#fff6e8', hemiGround: '#a88a6a', hemi: 1.35, sun: '#fff1da', sunI: 1.6, sunDir: [20, 50, 40], exposure: 1.05, bloom: 0.3, fill: 0.8, fillColor: '#fff2dc' },
   indoor_night: { sky: ['#1a1830', '#1a1830'], fog: '#1a1830', hemiSky: '#ffd9a8', hemiGround: '#3a2a3a', hemi: 0.75, sun: '#ffc98a', sunI: 0.9, sunDir: [10, 40, 30], exposure: 1.1, bloom: 0.7, fill: 1.4, fillColor: '#ffc27a' },
