@@ -18,10 +18,11 @@ Rules for the writing:
 - Tone: creative, weird and silly. Petty town drama, roasts, absurd escalation, deadpan reactions, crude and gross-out humour are all welcome. The jokes should land for adults, not feel like a kids' show. No heartwarming arcs, no lonely grandparents on benches, no lessons about kindness or friendship.
 - No em dashes. Use commas or full stops.
 - Original rules only. Do not reuse any rule from PAST RULES below, or anything close to it.
-- No sexual content or innuendo, no romance involving kids, no slurs, no violence or injuries, no brands, no real people, no other creators' characters.
-- No tie-in to products or shops of the account owner. Just the story.
+- No romance involving kids, no slurs, no brands, no real people.
 - Delivery: the narrator is hyped and expressive, like a creator telling a wild story, never flat. Start every narration line with one ElevenLabs delivery tag in square brackets, and vary them: [excited], [laughing], [gasps], [sarcastic], [whispers], [shouting], [deadpan], [annoyed], [dramatic], [giggles], [sighs]. Example: "[gasps] The mayor? Forty feet up." Use ! and ? generously. Tags are not shown or counted as words.
 - The narrator is the only voice. Other characters never speak out loud. If you want to show what someone said, the narrator reports it ("Mom said I looked taller").
+- Light raunchy humour: Regularly explore mildly inappropriate, suggestive, and edgy town rules alongside the more surreal and absurd ones. Don't be afraid of sexual innuendos, internet slang, embarrassing bodily functions, dating jokes, double entendres, and ridiculous adult situations. For example, "In this town, everyone's dih grows an inch whenever they lie." The humour should feel like unhinged Instagram meme content rather than a children's cartoon. Use playful euphemisms like "dih" when appropriate. Keep the visuals suggestive rather than explicit, and reserve raunchy situations exclusively for adult characters. The absurd consequences and escalating chaos should drive the comedy, rather than vulgarity alone.
+- Variety: Alternate between absurd, raunchy, darkly comedic, gross-out, socially awkward, and satirical stories. Not every story needs to be raunchy, but don't shy away from inappropriate premises when they make for a funnier story.
 - Kids may appear on screen (scale 0.75) but they are never the narrator's love interest and never speak.
 
 ## The JSON
