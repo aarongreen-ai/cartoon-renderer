@@ -14,7 +14,7 @@ Follow this shape. It is what makes these videos work.
 6. **The punchline.** End on a joke, not a moral. Deadpan, ironic, or one last absurd image. Never heartwarming, never "and that's when I learned...".
 
 Rules for the writing:
-- 9 to 12 narration lines, 75 to 100 words total. Fast and punchy: most lines under 10 words. Spoken English, like someone telling a friend a ridiculous story.
+- 11 to 14 narration lines, 95 to 125 words total (about 40 to 50 seconds). Fast and punchy: most lines under 10 words. Spoken English, like someone telling a friend a ridiculous story.
 - Tone: creative, weird and silly. Petty town drama, roasts, absurd escalation, deadpan reactions, crude and gross-out humour are all welcome. The jokes should land for adults, not feel like a kids' show. No heartwarming arcs, no lonely grandparents on benches, no lessons about kindness or friendship.
 - No em dashes. Use commas or full stops.
 - Original rules only. Do not reuse any rule from PAST RULES below, or anything close to it.
@@ -35,7 +35,7 @@ Return only the JSON object, no commentary.
   "caption": "Instagram caption: one hook sentence, then a question to the viewer, then 5 hashtags",
   "keywords": ["3 to 6 single words from the narration to colour in the captions"],
   "narration": [ {"text": "[excited] In this town, ..."}, ... ],
-  "sets": [ {"id": "...", "type": SET, "look": LOOK, "opts": {...}} ],
+  "sets": [ 3 or 4 of {"id": "...", "type": SET, "look": LOOK, "opts": {...}} ],
   "cast": [ {"id": "me", "set": "...", "at": [x, z], "avatar": AVATAR, "hidden": false} ],
   "crowds": [ {"id": "town", "set": "...", "count": 10, "area": [x0, z0, x1, z1], "seed": 4} ],
   "props": [ {"id": "...", "set": "...", "prop": NAME_OR_PARTS, "opts": {}, "at": [x, y, z], "rot": deg, "scale": 1, "from": ANCHOR, "until": ANCHOR, "spin": 1, "bob": true, "pop_in": true} ],
@@ -57,6 +57,7 @@ Never write times in seconds. Everything is pinned to the narration, so the film
 The ground is x (left/right, -14 to 14) and z (back/forward, -30 to 10; the camera usually sits at positive z looking toward negative z). A person is about 5 units tall and 2 wide. Stand people 3 to 5 apart. Every set's stage is around x 0, z -2 to -8. y is height (props only).
 
 ### SET types
+Use 3 or 4 sets per story and move between them; a new place every few lines keeps the video moving. The same type can appear twice with different looks or opts (e.g. the street by day and the street at night).
 - `street`: main street, houses both sides, town hall at the far end (z -150). Good for the opening aerial and crowds. Road x -8..8, sidewalks to x 14.
 - `fair`: the street with bunting, stalls, balloons and a ferris wheel.
 - `housefront`: one house with lawn, porch (door at z -13), mailbox, fence, sidewalk at z 4.
@@ -108,8 +109,9 @@ pop, ding, whoosh, heartbeat, door_creak, thunder, owl, music_box, lights_buzz, 
 - Every anchor's word really appears in that line.
 - Each act's "who" exists. Characters who move to another set get `"set"` and `"at_pos"` in the act that moves them.
 - The rule is visible in at least three shots.
-- At least 12 shots and at least 18 acts.
-- 9 to 12 lines, 75 to 100 words (tags not counted), every line starts with a delivery tag, no em dashes.
+- At least 16 shots and at least 22 acts.
+- 11 to 14 lines, 95 to 125 words (tags not counted), every line starts with a delivery tag, no em dashes.
+- At least 3 different sets, and the story changes place at least 3 times.
 
 PAST STORIES (do not repeat or closely imitate the rule, the turn or the ending line):
 {{PAST_RULES}}
