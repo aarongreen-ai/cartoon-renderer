@@ -9,38 +9,52 @@ html,body{margin:0;background:#000}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/"}}</script>
 </head><body>
-<div id="root" data-composition-id="root" data-width="720" data-height="1280" data-start="0" data-duration="4" data-no-timeline>
+<div id="root" data-composition-id="root" data-width="720" data-height="1280" data-start="0" data-duration="6" data-no-timeline>
 <canvas id="c" width="720" height="1280"></canvas><div id="cap"></div>
 </div>
 <script type="module">
 import * as THREE from 'three';
 import { makeStage, daylight, voxelClouds, ground, townStreet, setCam } from './lib/world.js';
 import { makeAvatar, poseAvatar } from './lib/avatar.js';
+import { buildProp, applyEffects } from './lib/props.js';
 const st = makeStage(document.getElementById('c'), 720, 1280);
 const { scene, camera, composer } = st;
 daylight(scene, { sky: ['#3c9cff', '#cfeeff'], sunI: 2.8, hemi: 1.25 });
 voxelClouds(scene, 4, 16); ground(scene, { size: 900, tile: ['#88cf6a', '#7cc35e'] });
-townStreet(scene, { length: 150, seed: 9, bunting: true });
-const hero = makeAvatar({ shirt: '#2f6fe0', print: 'star', hair: 'spiky', hairColor: '#5a3620', seed: 1 }); scene.add(hero);
-const folk = [
-  { shirt: '#e84d8a', pants: '#3b2a5a', hair: 'bun', hairColor: '#2a1a12', skin: '#c98d63', hat: 'party', hatColor: '#ffd23a', print: 'heart', printColor: '#fff' },
-  { shirt: '#7a4fd1', pants: '#222', hair: 'swoop', hairColor: '#e0b55f', hat: 'party', hatColor: '#4ad1ff' },
-  { shirt: '#ff8a2b', pants: '#2b3346', hair: 'curly', hairColor: '#1b1210', skin: '#8a5a3a', print: 'stripe', printColor: '#fff' },
-  { shirt: '#3cbf7a', pants: '#5a3a22', hair: 'long', hairColor: '#b0532a' },
-  { shirt: '#ffd23a', pants: '#2f6fe0', hair: 'short', hairColor: '#2a1a12', skin: '#e8b48a', hat: 'cap', hatColor: '#e8473c', print: 'bolt', printColor: '#e8473c' },
-  { shirt: '#ffffff', pants: '#2b3346', hair: 'bald', skin: '#f0c49a', glasses: true, print: 'tie', printColor: '#c0392b', hat: 'party', hatColor: '#7cdc6a' },
-].map((p, i) => { const a = makeAvatar(Object.assign({ seed: i * 1.7 }, p)); scene.add(a); return a; });
-const spots = [[-10.5, -6, 0.6], [10.4, -4, -0.6], [-11, -14, 0.3], [11, -13, -0.4], [-6, -20, 0.2], [6.5, -22, -0.2]];
-folk.forEach((a, i) => { a.position.set(spots[i][0], spots[i][0] > 8 || spots[i][0] < -8 ? 0.6 : 0, spots[i][1]); a.rotation.y = spots[i][2]; });
-const words = [['In', 0.25, 0.55], ['this', 0.55, 0.85], ['town,', 0.85, 1.5], ['everyone', 1.65, 2.2], ['is', 2.2, 2.4], ['partying.', 2.4, 3.1], ['Except', 3.2, 3.6], ['me.', 3.6, 4]];
+townStreet(scene, { length: 150, seed: 21, bunting: false });
+// --- props described as simple shapes (what Claude would write for this story)
+const mailbox = buildProp({ parts: [
+  { shape: 'box', size: [0.4, 3.2, 0.4], pos: [0, 1.6, 0], color: '#4a4f63' },
+  { shape: 'box', size: [1.6, 1.1, 2.4], pos: [0, 3.6, 0], color: '#2f5fc4' },
+  { shape: 'cyl', size: [0.8, 0.8, 2.4], pos: [0, 4.15, 0], rot: [90, 0, 0], color: '#2f5fc4' },
+  { shape: 'box', size: [0.1, 0.8, 0.5], pos: [0.85, 4.4, 0.6], color: '#e8473c' } ] });
+mailbox.position.set(-9.5, 0.6, -8); scene.add(mailbox);
+const rope = buildProp({ parts: [{ shape: 'cyl', size: [0.07, 0.07, 1], color: '#c9a36a' }] }); scene.add(rope);
+// --- townsfolk who laughed a lot, floating
+const people = [
+  { p: { shirt: '#e84d8a', hair: 'bun', hairColor: '#2a1a12', skin: '#c98d63', print: 'heart', printColor: '#fff' }, at: [5, -14], ft: 7 },
+  { p: { shirt: '#7a4fd1', hair: 'swoop', hairColor: '#e0b55f' }, at: [-4, -22], ft: 12 },
+  { p: { shirt: '#ff8a2b', hair: 'curly', hairColor: '#1b1210', skin: '#8a5a3a', print: 'stripe', printColor: '#fff' }, at: [9, -26], ft: 18 },
+  { p: { shirt: '#3cbf7a', hair: 'long', hairColor: '#b0532a' }, at: [-2, -9], ft: 3 },
+  { p: { shirt: '#ffffff', hair: 'bald', skin: '#f0c49a', glasses: true, print: 'tie', printColor: '#c0392b', sleeves: 'long' }, at: [-9.5, -8], ft: 30, funny: true },
+].map((o, i) => { const a = makeAvatar(Object.assign({ seed: i * 1.3 }, o.p)); scene.add(a); a.position.set(o.at[0], 0, o.at[1]); return Object.assign(o, { a }); });
+const hero = makeAvatar({ shirt: '#2f6fe0', print: 'star', hair: 'spiky', hairColor: '#5a3620', seed: 9 }); hero.position.set(1.5, 0, 2); scene.add(hero);
+const words = [['In', 0.2, 0.4], ['this', 0.4, 0.6], ['town,', 0.6, 1.0], ['every', 1.05, 1.35], ['laugh', 1.35, 1.75], ['lifts', 1.75, 2.1], ['you', 2.1, 2.3], ['a', 2.3, 2.4], ['foot.', 2.4, 3.0], ["I've", 3.2, 3.5], ['never', 3.5, 3.9], ['left', 3.9, 4.2], ['the', 4.2, 4.35], ['ground.', 4.35, 5.0], ['Until', 5.2, 5.6], ['today.', 5.6, 6.0]];
 function renderAt(t) {
-  const shot2 = t >= 1.6;
-  const ht = Math.max(0, t - 1.6);
-  hero.position.set(0, 0, -16 + Math.min(ht, 1.6) * 3.2);
-  poseAvatar(hero, { expr: t > 3.2 ? 'sad' : 'neutral', walk: ht < 1.6 ? ht * 1.7 : null, wave: ht > 1.7 && t < 3.2 ? 1 : 0, talk: words.some(w => t >= w[1] && t < w[2]) && shot2 ? Math.abs(Math.sin(t * 13)) : 0, blink: (t % 2.9) > 2.8 }, t);
-  folk.forEach((a, i) => poseAvatar(a, { expr: 'happy', armsUp: Math.sin(t * 5 + i * 1.3) > 0.3, jump: Math.max(0, Math.sin(t * 5 + i * 1.3)) * 0.5, talk: 0 }, t + i));
-  if (!shot2) setCam(camera, { from: [0, 70, 60], to: [0, 0, -70], fov: 45, end: { from: [0, 46, 40], to: [0, 2, -50], fov: 45 } }, t / 1.6);
-  else setCam(camera, { from: [3.5, 6.2, 12], to: [0, 3.6, -8], fov: 38, end: { from: [1.2, 5.8, 5.5], to: [0, 4.6, -6], fov: 34 } }, ht / 2.4);
+  people.forEach((o, i) => {
+    const ft = o.ft * 0.6;   // 1 foot in the story = 0.6 units
+    poseAvatar(o.a, { expr: 'happy', talk: Math.abs(Math.sin(t * 9 + i)) * 0.9, armsUp: o.funny ? false : Math.sin(t * 2 + i) > 0.2, reach: o.funny }, t + i);
+    applyEffects(o.a, { float: ft, label: '+' + o.ft + ' FT' }, t);
+    o.a.rotation.z = Math.sin(t * 1.5 + i) * 0.08;
+  });
+  // rope from the mailbox to the funny guy's hand
+  const f = people[4].a; const top = new THREE.Vector3(-9.5, people[4].ft * 0.6 + 3.2 + Math.sin(t * 2 + 5.2) * 0.25, -8 + 0.6); const base = new THREE.Vector3(-9.5, 3.4, -7.9);
+  const mid = base.clone().add(top).multiplyScalar(0.5); rope.position.copy(mid); rope.scale.set(1, top.distanceTo(base), 1); rope.lookAt(top); rope.rotateX(Math.PI / 2);
+  const shot2 = t >= 3.1, laughing = t > 5.3;
+  poseAvatar(hero, { expr: laughing ? 'happy' : t > 4.4 ? 'sad' : 'neutral', talk: words.some(w => t >= w[1] && t < w[2]) && shot2 ? Math.abs(Math.sin(t * 13)) : 0, headTilt: shot2 && !laughing ? -0.35 : 0, blink: (t % 2.9) > 2.8 }, t);
+  applyEffects(hero, { float: laughing ? Math.min(0.6, (t - 5.3) * 1.2) : 0, label: laughing ? '+1 FT' : '0 FT', labelColor: laughing ? '#7cff6a' : '#ffffff', glow: laughing ? '#ffe28a' : null }, t);
+  if (!shot2) setCam(camera, { from: [13, 5, 26], to: [-2, 10, -14], fov: 52, end: { from: [9, 7, 21], to: [-4, 14, -12], fov: 50 } }, t / 3.1);
+  else setCam(camera, { from: [3.5, 5.2, 15], to: [1.5, 5.2, 2], fov: 38, end: { from: [2.8, 5.0, 12.5], to: [1.5, 5.8, 2], fov: 38 } }, (t - 3.1) / 2.9);
   composer.render();
   const w = words.find(w => t >= w[1] && t < w[2]);
   document.getElementById('cap').textContent = w ? w[0] : '';

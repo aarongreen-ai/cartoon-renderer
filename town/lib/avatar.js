@@ -91,10 +91,10 @@ export function makeAvatar(p) {
   const head = new THREE.Group(); head.position.y = 0.62; neck.add(head);
   const faceM = plastic('#ffffff', { map: faceTexture(p.skin, 'neutral', 0, false) });
   head.add(mesh(drum(0.66, 1.2, 0.22), faceM));
-  const hairM = plastic(p.hairColor, { roughness: 0.6 });
+  const hairM = plastic(p.hairColor, { roughness: 0.6, side: THREE.DoubleSide });
   const H = (geo, x, y, z, rx, ry, rz, sx, sy, sz) => { const o = mesh(geo, hairM); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0); if (sx) o.scale.set(sx, sy, sz); head.add(o); return o; };
   if (p.hair !== 'bald' && p.hat !== 'top') {
-    H(new THREE.SphereGeometry(0.72, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 0.3, -0.06, 0, 0, 0, 1, 0.72, 1);
+    H(new THREE.SphereGeometry(0.71, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 0.2, -0.05, 0, 0, 0, 1, 0.86, 1);
     H(rbox(1.34, 0.6, 0.5, 0.2), 0, 0.12, -0.42);
     if (p.hair === 'spiky') for (let i = 0; i < 6; i++) { const a = (i / 5 - 0.5) * 2.0; H(new THREE.ConeGeometry(0.22, 0.6, 6), Math.sin(a) * 0.45, 0.62, Math.cos(a) * 0.2 - 0.05, -0.4 + Math.cos(a) * 0.25, 0, -a * 0.55); }
     if (p.hair === 'swoop') H(rbox(1.3, 0.34, 0.6, 0.16), 0.08, 0.5, 0.28, 0.25, 0, -0.18);
