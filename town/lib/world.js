@@ -6,28 +6,31 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const mat = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7, metalness: 0 }, o || {}));
 const rb = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r == null ? Math.min(w, h, d) * 0.08 : r);
 const add = (parent, geo, m, x, y, z, shadow) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = shadow !== false; o.receiveShadow = true; parent.add(o); return o; };
 
-export function makeStage(canvas, W, H) {
+export function makeStage(canvas, W, H, q) {
+  q = Object.assign({ shadows: true, samples: 0, fxaa: true, shadowSize: 1024, bloom: true }, q || {});  // MSAA doubles software-GL cost; FXAA looks the same here
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !!q.shadows; renderer.shadowMap.type = q.softShadows === false ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 900);
-  const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType });
+  const rt = new THREE.WebGLRenderTarget(W, H, { samples: q.samples, type: THREE.HalfFloatType });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.35, 0.6, 0.86); composer.addPass(bloom);
+  const bloom = q.bloom ? new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.35, 0.6, 0.86) : null; if (bloom) composer.addPass(bloom);
   const vignette = new ShaderPass({ uniforms: { tDiffuse: { value: null }, amount: { value: 0.32 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; uniform float amount; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); float d=distance(vUv,vec2(0.5)); c.rgb*=1.0-amount*smoothstep(0.35,0.85,d); gl_FragColor=c; }' });
   composer.addPass(vignette);
   composer.addPass(new OutputPass());
-  return { renderer, scene, camera, composer, bloom, vignette };
+  if (q.fxaa) { const fx = new ShaderPass(FXAAShader); fx.material.uniforms.resolution.value.set(1 / W, 1 / H); composer.addPass(fx); }
+  return { renderer, scene, camera, composer, bloom, vignette, q };
 }
 
 export function daylight(scene, o) {
@@ -175,4 +178,42 @@ export function townStreet(scene, o) {
   }
   townHall(scene, 0, -o.length - 4);
   hills(scene);
+}
+
+// One light rig for the whole film; looks switch per shot. center = where the current set's stage is, so shadows follow it.
+export const LOOKS = {
+  day: { sky: ['#3c9cff', '#cfeeff'], fog: '#cfeeff', hemiSky: '#dff1ff', hemiGround: '#b9a27c', hemi: 1.25, sun: '#fff3dc', sunI: 2.8, sunDir: [40, 70, 30], exposure: 1.05, bloom: 0.35, fill: 0 },
+  morning: { sky: ['#7ab8ff', '#ffe9cf'], fog: '#ffe9cf', hemiSky: '#e8f0ff', hemiGround: '#b9a27c', hemi: 1.1, sun: '#ffe2b8', sunI: 2.4, sunDir: [70, 35, 30], exposure: 1.05, bloom: 0.4, fill: 0 },
+  sunset: { sky: ['#5b3c9e', '#ff9a5a'], fog: '#ffab72', hemiSky: '#ffc59a', hemiGround: '#6a4a5a', hemi: 0.9, sun: '#ffa060', sunI: 2.6, sunDir: [80, 18, -10], exposure: 1.1, bloom: 0.55, fill: 0 },
+  night: { sky: ['#070b26', '#24306a'], fog: '#1a2250', hemiSky: '#6a7bd8', hemiGround: '#1b1630', hemi: 0.55, sun: '#9fb4ff', sunI: 0.7, sunDir: [-30, 60, 20], exposure: 1.15, bloom: 0.9, fill: 1.0, fillColor: '#ffcf8a', stars: true },
+  indoor: { sky: ['#f6efe4', '#f6efe4'], fog: '#f6efe4', hemiSky: '#fff6e8', hemiGround: '#a88a6a', hemi: 1.35, sun: '#fff1da', sunI: 1.6, sunDir: [20, 50, 40], exposure: 1.05, bloom: 0.3, fill: 0.8, fillColor: '#fff2dc' },
+  indoor_night: { sky: ['#1a1830', '#1a1830'], fog: '#1a1830', hemiSky: '#ffd9a8', hemiGround: '#3a2a3a', hemi: 0.75, sun: '#ffc98a', sunI: 0.9, sunDir: [10, 40, 30], exposure: 1.1, bloom: 0.7, fill: 1.4, fillColor: '#ffc27a' },
+  gloom: { sky: ['#5d6675', '#9aa3ae'], fog: '#9aa3ae', hemiSky: '#c8d0da', hemiGround: '#5a5a5a', hemi: 1.0, sun: '#dfe6ee', sunI: 1.1, sunDir: [20, 70, 20], exposure: 1.0, bloom: 0.2, fill: 0 },
+};
+export function lightRig(stage) {
+  const { scene, renderer, bloom } = stage;
+  const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g2 = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })); scene.add(sky);
+  const stars = new THREE.Group(); { const r = rng(77), m = new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }); for (let i = 0; i < 260; i++) { const th = r() * Math.PI * 2, ph = 0.08 + r() * 1.2; const s = new THREE.Mesh(new THREE.SphereGeometry(0.6 + r() * 1.2, 6, 4), m); s.position.set(Math.cos(th) * Math.cos(ph) * 560, Math.sin(ph) * 560, Math.sin(th) * Math.cos(ph) * 560); stars.add(s); } const moon = new THREE.Mesh(new THREE.SphereGeometry(18, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff7d6', fog: false })); moon.position.set(-200, 260, -420); stars.add(moon); } scene.add(stars);
+  scene.fog = new THREE.Fog('#cfeeff', 170, 700);
+  const hemi = new THREE.HemisphereLight('#ffffff', '#888888', 1); scene.add(hemi);
+  const sun = new THREE.DirectionalLight('#ffffff', 2); sun.castShadow = true;
+  const ss = (stage.q && stage.q.shadowSize) || 2048; sun.shadow.mapSize.set(ss, ss); const sc = sun.shadow.camera; sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 1; sc.far = 220; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
+  scene.add(sun); scene.add(sun.target);
+  const fill = new THREE.PointLight('#ffcf8a', 0, 60, 1.6); scene.add(fill);
+  let cur = '';
+  function set(name, center, camPos) {
+    const L = LOOKS[name] || LOOKS.day; center = center || [0, 0, 0];
+    if (cur !== name) {
+      const gr = g2.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, L.sky[0]); gr.addColorStop(1, L.sky[1]); g2.fillStyle = gr; g2.fillRect(0, 0, 4, 256); tex.needsUpdate = true;
+      scene.fog.color.set(L.fog); hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemi;
+      sun.color.set(L.sun); sun.intensity = L.sunI; renderer.toneMappingExposure = L.exposure; if (bloom) bloom.strength = L.bloom;
+      fill.color.set(L.fillColor || '#ffffff'); fill.intensity = (L.fill || 0) * 60; stars.visible = !!L.stars; cur = name;
+    }
+    sun.position.set(center[0] + L.sunDir[0], center[1] + L.sunDir[1], center[2] + L.sunDir[2]); sun.target.position.set(center[0], center[1], center[2] - 6);
+    fill.position.set(center[0], center[1] + 12, center[2] + 8);
+    if (camPos) { sky.position.copy(camPos); stars.position.copy(camPos); }
+  }
+  return { set, sky, sun, hemi, fill, stars };
 }

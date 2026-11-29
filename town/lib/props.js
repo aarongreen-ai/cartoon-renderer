@@ -61,3 +61,51 @@ export function applyEffects(a, fx, t) {
   if (fx.glow) { if (!u.glow) { u.glow = new THREE.PointLight(fx.glow, 6, 8, 2); u.glow.position.y = 3; a.add(u.glow); } u.glow.color.set(fx.glow); u.glow.intensity = 5 + Math.sin(t * 6) * 1.5; } else if (u.glow) u.glow.intensity = 0;
   if (fx.label) { if (!u.label || u.labelText !== fx.label) { if (u.label) a.remove(u.label); u.label = makeLabel(fx.label, fx.labelColor); u.labelText = fx.label; a.add(u.label); } u.label.position.set(0, 6.3 + (fx.float || 0), 0); u.label.visible = true; } else if (u.label) u.label.visible = false;
 }
+
+// Ready-made props (same toy style). Each is a function of opts and returns a parts spec. Sizes are in avatar units: a person is about 5 tall.
+const B = (size, pos, color, rot, glow) => ({ shape: 'box', size, pos, color, rot, glow });
+const C = (r1, r2, h, pos, color, rot, glow) => ({ shape: 'cyl', size: [r1, r2, h], pos, color, rot, glow });
+const S = (r, pos, color, glow) => ({ shape: 'sphere', size: [r], pos, color, glow });
+const legs4 = (w, d, h, c, t) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => B([t || 0.3, h, t || 0.3], [a * (w / 2 - 0.3), h / 2, b * (d / 2 - 0.3)], c));
+export const PROPS = {
+  mailbox: (o) => ({ parts: [B([0.4, 3.2, 0.4], [0, 1.6, 0], '#4a4f63'), B([1.6, 1.1, 2.4], [0, 3.6, 0], o.color || '#2f5fc4'), C(0.8, 0.8, 2.4, [0, 4.15, 0], o.color || '#2f5fc4', [90, 0, 0]), B([0.1, 0.8, 0.5], [0.85, 4.4, 0.6], '#e8473c')] }),
+  bush: (o) => ({ parts: [S(1.6, [0, 1.1, 0], o.color || '#4fae47'), S(1.2, [1.3, 0.9, 0.2], o.color || '#5cbf52'), S(1.1, [-1.2, 0.8, 0.3], o.color || '#46a043')] }),
+  fence: (o) => ({ parts: [...Array.from({ length: 7 }, (_, i) => B([0.5, 2.6, 0.3], [-6 + i * 2, 1.3, 0], o.color || '#ffffff')), B([13, 0.4, 0.2], [0, 1.9, 0.2], o.color || '#ffffff'), B([13, 0.4, 0.2], [0, 0.9, 0.2], o.color || '#ffffff')] }),
+  sofa: (o) => { const c = o.color || '#d86a5a'; return { parts: [B([9, 1.6, 3.4], [0, 1.2, 0], c), B([9, 3, 1], [0, 2.5, -1.4], c), B([1, 2.4, 3.4], [-4.5, 1.8, 0], c), B([1, 2.4, 3.4], [4.5, 1.8, 0], c), B([3.8, 0.6, 2.6], [-2, 2.2, 0.3], '#f2e6d8'), B([3.8, 0.6, 2.6], [2, 2.2, 0.3], '#f2e6d8')] }; },
+  lamp_floor: (o) => ({ parts: [C(0.8, 0.8, 0.2, [0, 0.1, 0], '#3a3a3a'), C(0.1, 0.1, 6, [0, 3, 0], '#3a3a3a'), C(0.7, 1.3, 1.5, [0, 6.6, 0], '#fff1c4', null, !!o.on)] }),
+  plant: (o) => ({ parts: [C(0.9, 0.7, 1.6, [0, 0.8, 0], o.color || '#d0703c'), S(1.2, [0, 2.6, 0], '#3fa84a'), S(0.9, [0.6, 3.3, 0.2], '#4fb84a'), S(0.8, [-0.6, 3.4, -0.1], '#5cc24f')] }),
+  rug: (o) => ({ parts: [C(5, 5, 0.1, [0, 0, 0], o.color || '#e7b04a'), C(3.6, 3.6, 0.12, [0, 0.01, 0], o.color2 || '#d9534f')] }),
+  frame: (o) => ({ parts: [B([3, 2.2, 0.2], [0, 0, 0], '#6b4226'), B([2.5, 1.7, 0.1], [0, 0, 0.1], o.color || '#9bd1f2')] }),
+  tv: (o) => ({ parts: [B([3, 2.4, 2], [0, 1.2, 0], '#8a5a34'), B([5.4, 3.2, 0.3], [0, 4.2, 0], '#1d1d22'), B([5, 2.8, 0.1], [0, 4.2, 0.17], o.on ? '#6fb8ff' : '#2a2f3a', null, !!o.on)] }),
+  fridge: (o) => ({ parts: [B([3.4, 7.6, 3], [0, 3.8, 0], o.color || '#f4f6f8'), B([3.3, 0.08, 0.1], [0, 5.2, 1.52], '#b7bcc4'), B([0.2, 1.4, 0.3], [1.3, 6.2, 1.6], '#9aa1ab'), B([0.2, 1.4, 0.3], [1.3, 4.2, 1.6], '#9aa1ab')] }),
+  table: (o) => ({ parts: [B([6, 0.4, 4], [0, 3, 0], o.color || '#b8834f'), ...legs4(6, 4, 2.8, o.color || '#9a6a3c')] }),
+  chair: (o) => ({ parts: [B([2.2, 0.3, 2.2], [0, 2, 0], o.color || '#c98f5b'), B([2.2, 2.6, 0.3], [0, 3.3, -1], o.color || '#c98f5b'), ...legs4(2.2, 2.2, 1.9, '#8a5a34', 0.22)] }),
+  bed: (o) => ({ parts: [B([6, 1.6, 9], [0, 0.8, 0], '#8a5a34'), B([5.8, 0.8, 8.8], [0, 2, 0], '#ffffff'), B([5.9, 0.4, 5.8], [0, 2.5, 1.5], o.color || '#5a7fc4'), B([3.2, 0.7, 1.6], [0, 2.7, -3.4], '#f2f2f2'), B([6, 4, 0.5], [0, 2, -4.6], '#8a5a34')] }),
+  desk: (o) => ({ parts: [B([6, 0.4, 3], [0, 3, 0], o.color || '#c9a06a'), B([2.2, 2.8, 2.8], [-1.8, 1.4, 0], o.color || '#b68e5c'), B([0.3, 2.8, 2.8], [2.8, 1.4, 0], o.color || '#b68e5c')] }),
+  desk_school: (o) => ({ parts: [B([3.4, 0.3, 2.4], [0, 2.6, 0], '#d9b27a'), C(0.12, 0.12, 2.5, [0, 1.3, 0], '#6a6f7a'), B([2.2, 0.25, 2], [0, 1.7, 2.4], '#3f7ad8'), B([2.2, 1.8, 0.25], [0, 2.7, 3.3], '#3f7ad8'), C(0.12, 0.12, 1.6, [0, 0.8, 2.4], '#6a6f7a')] }),
+  clock: (o) => ({ parts: [C(1.1, 1.1, 0.25, [0, 0, 0], '#ffffff', [90, 0, 0]), { shape: 'torus', size: [1.1, 0.12], pos: [0, 0, 0.05], color: '#2a2a2a' }, B([0.1, 0.8, 0.05], [0, 0.35, 0.2], '#111'), B([0.6, 0.1, 0.05], [0.25, 0, 0.2], '#111')] }),
+  shelf: (o) => { const items = []; const cols = ['#e8473c', '#f2c230', '#3f6fd8', '#43b06a', '#ff8ad6', '#ff9a3c']; for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) items.push(B([1.1, 1.3, 1.2], [-2.4 + i * 1.6, 1.4 + r * 2.2, 0.2], cols[(r * 4 + i + (o.seed || 0)) % 6])); return { parts: [B([7, 7, 2], [0, 3.5, -0.6], '#efe7da'), B([7, 0.2, 2.2], [0, 0.7, 0], '#d8cfbf'), B([7, 0.2, 2.2], [0, 2.9, 0], '#d8cfbf'), B([7, 0.2, 2.2], [0, 5.1, 0], '#d8cfbf'), ...items] }; },
+  counter: (o) => ({ parts: [B([10, 3.2, 3], [0, 1.6, 0], o.color || '#c0392b'), B([10.4, 0.3, 3.4], [0, 3.35, 0], '#f2efe8'), B([2, 1.4, 1.6], [3, 4.2, 0], '#3a3a44'), B([1.8, 1, 0.1], [3, 4.4, 0.82], '#7fe0a0', null, true)] }),
+  bench: (o) => ({ parts: [B([7, 0.3, 2], [0, 1.9, 0], o.color || '#b8834f'), B([7, 1.6, 0.3], [0, 3, -0.9], o.color || '#b8834f'), ...legs4(7, 2, 1.8, '#3a3a3a', 0.25)] }),
+  slide: (o) => ({ parts: [B([3, 6, 3], [0, 3, -3], o.color || '#e8473c'), B([2.6, 0.3, 9], [0, 3.1, 2.6], '#f2c230', [-35, 0, 0]), B([0.3, 6, 0.3], [-1.3, 3, -1.6], '#3f6fd8'), B([0.3, 6, 0.3], [1.3, 3, -1.6], '#3f6fd8')] }),
+  swing: (o) => ({ parts: [C(0.2, 0.2, 9, [-4, 4.2, 0], '#3f6fd8', [0, 0, 8]), C(0.2, 0.2, 9, [4, 4.2, 0], '#3f6fd8', [0, 0, -8]), C(0.2, 0.2, 8.6, [0, 8.4, 0], '#3f6fd8', [0, 0, 90]), B([2, 0.25, 1], [-1.5, 2, 0], '#e8473c'), C(0.04, 0.04, 6.2, [-2.3, 5.2, 0], '#555'), C(0.04, 0.04, 6.2, [-0.7, 5.2, 0], '#555'), B([2, 0.25, 1], [2, 2, 0], '#43b06a'), C(0.04, 0.04, 6.2, [1.2, 5.2, 0], '#555'), C(0.04, 0.04, 6.2, [2.8, 5.2, 0], '#555')] }),
+  stall: (o) => { const c = o.color || '#e8473c'; return { parts: [B([8, 3, 3.5], [0, 1.5, 0], '#f2efe8'), B([8.4, 0.3, 4], [0, 3.15, 0], '#c9a06a'), C(0.15, 0.15, 4, [-3.9, 5.2, 1.6], '#ffffff'), C(0.15, 0.15, 4, [3.9, 5.2, 1.6], '#ffffff'), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => B([1.05, 0.3, 4.6], [-3.68 + i * 1.05, 7.3, 0.2], i % 2 ? '#ffffff' : c, [14, 0, 0]))] }; },
+  balloons: (o) => ({ parts: ['#ff5a5a', '#ffd34a', '#5ab4ff', '#7cdc6a', '#ff8ad6'].flatMap((col, i) => { const x = (i - 2) * 0.9, y = 7 + (i % 2) * 0.8; return [{ shape: 'sphere', size: [0.8], pos: [x, y, 0], color: col }, C(0.02, 0.02, y - 1, [x * 0.5, (y - 0.8) / 2 + 0.6, 0], '#ffffff', [0, 0, -x * 4])]; }) }),
+  ferris: (o) => { const parts = [C(0.5, 0.5, 2, [0, 14, 0], '#888', [90, 0, 0]), { shape: 'torus', size: [11, 0.35], pos: [0, 14, 0.6], color: '#ffffff' }, { shape: 'torus', size: [11, 0.35], pos: [0, 14, -0.6], color: '#ffffff' }, B([0.6, 15, 0.6], [-3.5, 7, 0.8], '#9aa1ab', [0, 0, -14]), B([0.6, 15, 0.6], [3.5, 7, 0.8], '#9aa1ab', [0, 0, 14])]; const cols = ['#ff5a5a', '#ffd34a', '#5ab4ff', '#7cdc6a', '#ff8ad6', '#a46bff', '#ff9a3c', '#43b06a']; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; parts.push(B([0.25, 11, 0.25], [Math.cos(a) * 5.5, 14 + Math.sin(a) * 5.5, 0], '#ffffff', [0, 0, a * 180 / Math.PI + 90])); parts.push(B([2, 1.8, 2], [Math.cos(a) * 11, 14 + Math.sin(a) * 11 - 1.2, 0], cols[i])); } return { parts }; },
+  // story objects that come up a lot
+  trophy: (o) => ({ parts: [B([1.4, 0.5, 1.4], [0, 0.25, 0], '#5a3b22'), C(0.15, 0.15, 0.8, [0, 0.9, 0], '#f2c230'), C(0.8, 0.35, 1.2, [0, 1.9, 0], '#f2c230'), { shape: 'torus', size: [0.4, 0.09], pos: [-0.85, 2, 0], rot: [0, 0, 90], color: '#f2c230' }, { shape: 'torus', size: [0.4, 0.09], pos: [0.85, 2, 0], rot: [0, 0, 90], color: '#f2c230' }] }),
+  cake: (o) => ({ parts: [C(1.6, 1.6, 1.2, [0, 0.6, 0], '#ffd7e6'), C(1.1, 1.1, 0.9, [0, 1.65, 0], '#ffffff'), C(0.08, 0.08, 0.6, [0, 2.4, 0], '#5ab4ff'), S(0.12, [0, 2.8, 0], '#ffd34a', true)] }),
+  phone: (o) => ({ parts: [B([0.55, 1, 0.1], [0, 0, 0], '#1d1d22'), B([0.48, 0.88, 0.02], [0, 0, 0.06], '#6fb8ff', null, true)] }),
+  money: (o) => ({ parts: [B([1.2, 0.08, 0.6], [0, 0, 0], '#6fcf6a'), B([0.3, 0.09, 0.3], [0, 0, 0], '#3e9a43')] }),
+  coin: (o) => ({ parts: [C(0.5, 0.5, 0.12, [0, 0, 0], '#f2c230', [90, 0, 0])] }),
+  burger: (o) => ({ parts: [{ shape: 'dome', size: [0.8], pos: [0, 0.55, 0], color: '#d9963f' }, C(0.82, 0.82, 0.25, [0, 0.4, 0], '#6b3a1f'), C(0.86, 0.86, 0.08, [0, 0.27, 0], '#5cc24f'), C(0.8, 0.8, 0.25, [0, 0.12, 0], '#d9963f')] }),
+  box: (o) => ({ parts: [B([2, 2, 2], [0, 1, 0], o.color || '#c9935a'), B([2.05, 0.3, 0.6], [0, 2, 0], '#e9c48f')] }),
+  gift: (o) => ({ parts: [B([2, 2, 2], [0, 1, 0], o.color || '#e8473c'), B([2.05, 2.05, 0.4], [0, 1, 0], '#ffd34a'), B([0.4, 2.05, 2.05], [0, 1, 0], '#ffd34a'), { shape: 'torus', size: [0.4, 0.12], pos: [0, 2.2, 0], color: '#ffd34a' }] }),
+  sign: (o) => ({ parts: [C(0.15, 0.15, 5, [0, 2.5, 0], '#8a5a34'), B([4, 2, 0.3], [0, 5, 0], o.color || '#ffffff')] }),
+  ball: (o) => ({ parts: [S(o.r || 0.7, [0, o.r || 0.7, 0], o.color || '#ff7a2b')] }),
+  bucket: (o) => ({ parts: [C(0.9, 0.7, 1.4, [0, 0.7, 0], o.color || '#9aa1ab'), { shape: 'torus', size: [0.85, 0.05], pos: [0, 1.6, 0], rot: [90, 0, 0], color: '#555' }] }),
+  megaphone: (o) => ({ parts: [{ shape: 'cone', size: [0.6, 1.6], pos: [0, 0, 0], rot: [0, 0, 90], color: '#e8473c' }, C(0.15, 0.15, 0.6, [0.5, -0.4, 0], '#222')] }),
+  podium: (o) => ({ parts: [B([3, 4, 2], [0, 2, 0], o.color || '#5a3b22'), B([3.4, 0.3, 2.4], [0, 4.1, 0], '#3e2716'), C(0.05, 0.05, 1.2, [0, 4.8, 0.4], '#222', [30, 0, 0]), S(0.18, [0, 5.3, 0.7], '#222')] }),
+  bed_kid: (o) => PROPS.bed(o),
+};
+export const PROP_NAMES = Object.keys(PROPS);

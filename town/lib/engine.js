@@ -1,0 +1,247 @@
+// Town story engine: window.EP (episode spec + word timings) -> renderAt(t). Everything is a pure function of t.
+// Times come only from word anchors resolved against the narration timings, so a re-recorded voice re-times the film.
+import * as THREE from 'three';
+import { makeStage, lightRig, voxelClouds, hills, LOOKS } from './world.js';
+import { makeAvatar, poseAvatar, POSES, EXPRS } from './avatar.js';
+import { buildProp, applyEffects, makeRain, PROPS } from './props.js';
+import { SETS } from './sets.js';
+
+const EP = window.EP;
+const W = EP.width || 720, H = EP.height || 1280;
+const stage = makeStage(document.getElementById('c'), W, H, Object.assign({}, EP.quality_opts || {}, (window.__perf || {})));
+const { scene, camera, composer } = stage;
+const rig = lightRig(stage);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+const lerp = (a, b, u) => a + (b - a) * u;
+const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+
+// ---------- timing
+const WORDS = EP.words || [];            // [{w, s, e, line}]
+const LINES = EP.lines || [];            // [{text, speaker, s, e, w0, w1}]
+const DUR = EP.duration || ((WORDS.length ? WORDS[WORDS.length - 1].e : 5) + 1.2);
+const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9']/g, '');
+function T(a, dflt) {
+  if (a == null) return dflt == null ? 0 : dflt;
+  if (typeof a === 'string') { if (a === 'start') return 0; if (a === 'end') return DUR; a = { word: a }; }
+  const L = a.line != null ? LINES[clamp(a.line | 0, 0, LINES.length - 1)] : null;
+  let t;
+  if (a.word != null) {
+    const want = norm(a.word); let n = a.n || 1, hit = null;
+    const w0 = L ? L.w0 : 0, w1 = L ? L.w1 : WORDS.length - 1;
+    for (let i = w0; i <= w1; i++) if (norm(WORDS[i].w) === want || (want.length > 3 && norm(WORDS[i].w).startsWith(want))) { if (--n <= 0) { hit = WORDS[i]; break; } }
+    if (!hit && L) hit = WORDS[L.w0];
+    t = hit ? (a.end ? hit.e : hit.s) : (dflt || 0);
+  } else if (L) t = a.end ? L.e : L.s;
+  else t = dflt || 0;
+  if (a.words_after) { const i = WORDS.findIndex((w) => w.s >= t - 1e-4); const j = clamp(i + (a.words_after | 0), 0, WORDS.length - 1); if (i >= 0) t = WORDS[j].s; }
+  return Math.max(0, t - (a.lead ? 0.12 : 0));
+}
+
+// ---------- sets: each built once, far apart, shown one at a time
+const setObjs = {};
+(EP.sets || [{ id: 'main', type: 'street' }]).forEach((s, i) => {
+  const g = new THREE.Group(); g.position.set(i * 3000, 0, 0); scene.add(g);
+  const look = s.look || EP.look || 'day';
+  const builder = SETS[s.type] || SETS.street;
+  const info = builder(g, Object.assign({ seed: 11 + i * 7, night: /night/.test(look) }, s.opts || {})) || {};
+  if (!info.interior && !info.plain) { const deco = new THREE.Group(); g.add(deco); voxelClouds(deco, 4 + i, 16); hills(deco); }
+  g.visible = false;
+  setObjs[s.id] = { g, spec: s, info, look, interior: !!info.interior, origin: g.position.clone() };
+});
+const firstSet = Object.keys(setObjs)[0];
+const SO = (id) => setObjs[id] || setObjs[firstSet];
+
+// ---------- cast
+const cast = {};
+(EP.cast || []).forEach((c, i) => {
+  const a = makeAvatar(Object.assign({ seed: i * 1.7 + 0.3 }, c.avatar || {}));
+  const s = SO(c.set); s.g.add(a);
+  cast[c.id] = { id: c.id, a, spec: c, set: c.set || firstSet, home: [(c.at || [0, 0])[0], (c.at || [0, 0])[1]] };
+});
+// crowds: random townsfolk, optional spread of effect values
+const SKINS = ['#f5cd9e', '#e8b98a', '#c98d63', '#8a5a3a', '#f0c49a', '#a8714a', '#ffd9b5'];
+const SHIRTS = ['#e84d8a', '#7a4fd1', '#ff8a2b', '#3cbf7a', '#2f6fe0', '#f2c230', '#e8473c', '#43b0c9', '#ffffff', '#1d1d22'];
+const HAIRS = ['short', 'spiky', 'long', 'bun', 'curly', 'swoop', 'bald', 'short', 'long'];
+const HCOL = ['#2a1a12', '#5a3620', '#e0b55f', '#b0532a', '#1b1210', '#7a7a7a', '#ff8ad6', '#3f6fd8'];
+const PRINTS = [null, null, 'star', 'stripe', 'stripes', 'bolt', 'heart', 'overalls', 'tie'];
+(EP.crowds || []).forEach((cr, ci) => {
+  let a = (cr.seed || ci * 13 + 5) >>> 0; const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const ar = cr.area || [-12, -30, 12, -6], n = clamp(cr.count || 10, 1, 40);
+  const pick = (L) => L[Math.floor(r() * L.length)];
+  for (let i = 0; i < n; i++) {
+    const p = { skin: pick(SKINS), shirt: pick(SHIRTS), hair: pick(HAIRS), hairColor: pick(HCOL), print: pick(PRINTS), printColor: pick(['#ffffff', '#ffd23a', '#111111', '#e8473c']), pants: pick(['#2b3346', '#3a5a8a', '#5a3b22', '#1d1d22', '#6a6f7a']), glasses: r() < 0.15, hat: r() < 0.12 ? pick(['cap', 'beanie']) : null, hatColor: pick(SHIRTS), seed: r() * 10 };
+    const av = makeAvatar(p); const s = SO(cr.set); s.g.add(av);
+    const x = lerp(ar[0], ar[2], r()), z = lerp(ar[1], ar[3], r());
+    const id = (cr.id || 'crowd' + ci) + ':' + i; const v = r();
+    cast[id] = { id, a: av, set: cr.set || firstSet, home: [x, z], crowd: cr.id || 'crowd' + ci, rv: v, turn: (r() - 0.5) * 0.9, spec: { pose: cr.pose } };
+  }
+});
+const castIds = Object.keys(cast);
+const members = (who) => { if (!who) return []; if (who === 'all') return castIds; if (cast[who]) return [who]; return castIds.filter((k) => cast[k].crowd === who); };
+
+// ---------- props
+const props = {};
+(EP.props || []).forEach((p, i) => {
+  const spec = typeof p.prop === 'string' ? (PROPS[p.prop] ? PROPS[p.prop](p.opts || {}) : null) : p.prop;
+  if (!spec) return;
+  const o = buildProp(spec); const at = p.at || [0, 0, 0]; o.position.set(at[0], at[1] || 0, at[2] || 0); o.rotation.y = (p.rot || 0) * Math.PI / 180; if (p.scale) o.scale.multiplyScalar(p.scale);
+  SO(p.set).g.add(o);
+  if (!p.at) o.visible = false;
+  props[p.id || 'prop' + i] = { o, spec: p, handOnly: !p.at, base: o.scale.x, t0: p.from ? T(p.from) : -1, t1: p.until ? T(p.until) : 1e9, set: p.set || firstSet, holder: p.held_by || null };
+});
+// rains: objects falling from the sky between anchors
+const rains = (EP.rains || []).map((r, i) => { const spec = typeof r.prop === 'string' ? (PROPS[r.prop] ? PROPS[r.prop](r.opts || {}) : null) : r.prop; const g = makeRain({ prop: spec, count: clamp(r.count || 40, 4, 120), w: r.w || 40, d: r.d || 40, z: r.z || -10, h: 34, speed: r.speed || 7, seed: i + 3 }); SO(r.set).g.add(g); return { g, t0: T(r.from), t1: r.until ? T(r.until) : 1e9 }; });
+
+// ---------- acts -> per-character state at time t (replayed in order)
+const ACTS = (EP.acts || []).map((a, i) => Object.assign({}, a, { t0: T(a.at), t1: a.until ? T(a.until) : null, i })).sort((x, y) => x.t0 - y.t0 || x.i - y.i);
+const speakerWords = {}; LINES.forEach((L) => { if (L.speaker && cast[L.speaker]) for (let k = L.w0; k <= L.w1; k++) (speakerWords[L.speaker] = speakerWords[L.speaker] || []).push(WORDS[k]); });
+function stateOf(id, t) {
+  const c = cast[id];
+  const st = { pos: c.home.slice(), set: c.set, pose: c.spec.pose || null, expr: c.spec.expr || 'neutral', face: c.spec.face != null ? c.spec.face : 'cam', fx: {}, fxFrom: {}, fxT: -9, hold: c.spec.hold || null, walking: null, hidden: !!c.spec.hidden, poseUntil: null };
+  for (const a of ACTS) {
+    if (a.t0 > t) break;
+    if (!members(a.who).includes(id)) continue;
+    if (a.set) st.set = a.set;
+    if (a.at_pos) st.pos = a.at_pos.slice();
+    if (a.pose !== undefined) { st.pose = a.pose; st.poseUntil = a.t1; st.poseT0 = a.t0; }
+    if (a.expr) st.expr = a.expr;
+    if (a.face !== undefined) st.face = a.face;
+    if (a.hold !== undefined) st.hold = a.hold;
+    if (a.show) st.hidden = false; if (a.hide) st.hidden = true;
+    if (a.fx) {
+      const nf = Object.assign({}, st.fx);
+      for (const k in a.fx) { let v = a.fx[k]; if (Array.isArray(v) && c.crowd != null) v = lerp(v[0], v[1], c.rv); else if (Array.isArray(v)) v = (v[0] + v[1]) / 2; if (typeof v === 'string' && c.crowd != null) v = v.replace('{n}', String(Math.round(lerp((a.fx.n || [1, 99])[0], (a.fx.n || [1, 99])[1], c.rv)))); nf[k] = v; }
+      st.fxFrom = curFx(st, a.t0); st.fx = nf; st.fxT = a.t0;
+    }
+    if (a.walkTo || a.runTo) {
+      const to = a.walkTo || a.runTo, run = !!a.runTo, from = st.pos.slice();
+      const d = Math.hypot(to[0] - from[0], to[1] - from[1]); const sp = run ? 9 : 4.5;
+      const t1 = a.t1 != null ? Math.max(a.t1, a.t0 + 0.3) : a.t0 + Math.max(0.4, d / sp);
+      if (t < t1) { const u = (t - a.t0) / (t1 - a.t0); st.pos = [lerp(from[0], to[0], u), lerp(from[1], to[1], u)]; st.walking = { run, dir: Math.atan2(to[0] - from[0], to[1] - from[1]), phase: (t - a.t0) * (run ? 2.6 : 1.7) }; }
+      else { st.pos = to.slice(); st.walking = null; }
+    }
+  }
+  if (st.poseUntil != null && t >= st.poseUntil) st.pose = null;
+  st.fxNow = curFx(st, t);
+  return st;
+}
+function curFx(st, t) { const u = ease((t - st.fxT) / 0.6), o = Object.assign({}, st.fx); ['float', 'scale'].forEach((k) => { const a = st.fxFrom[k] != null ? st.fxFrom[k] : (k === 'scale' ? 1 : 0), b = st.fx[k] != null ? st.fx[k] : (k === 'scale' ? 1 : 0); o[k] = lerp(a, b, u); }); return o; }
+function talking(id, t) { const ws = speakerWords[id]; if (!ws) return 0; for (const w of ws) if (t >= w.s && t < w.e) return 0.35 + 0.65 * Math.abs(Math.sin((t - w.s) * 14)); return 0; }
+
+// ---------- shots and camera
+const SHOTS = (EP.shots || [{ cam: 'wide' }]).map((s, i) => Object.assign({}, s, { t0: i === 0 ? 0 : T(s.at), i })).sort((a, b) => a.t0 - b.t0);
+SHOTS.forEach((s, i) => { s.t1 = i + 1 < SHOTS.length ? SHOTS[i + 1].t0 : DUR; });
+function worldPos(id, t) { const st = stateOf(id, t), c = cast[id]; const o = SO(st.set).origin; const sc = (c.a.userData.p.scale || 1) * (st.fxNow.scale || 1); return { p: new THREE.Vector3(o.x + st.pos[0], (st.fxNow.float || 0), o.z + st.pos[1]), h: 5.3 * sc, set: st.set, st }; }
+function framing(shot, t) {
+  const s = SO(shot.set); const o = s.origin; const cam = String(shot.cam || 'wide');
+  const [kind, arg] = cam.split(':');
+  const present = castIds.filter((k) => !cast[k].crowd && stateOf(k, t).set === (shot.set || firstSet) && !stateOf(k, t).hidden);
+  const ids = (arg ? arg.split(',') : present).filter((k) => cast[k]);
+  const P = ids.map((k) => worldPos(k, t));
+  const center = P.length ? P.reduce((a, b) => a.add(b.p.clone().setY(b.p.y + b.h * 0.62)), new THREE.Vector3()).multiplyScalar(1 / P.length) : new THREE.Vector3(o.x, 3.5, o.z - 4);
+  const hMax = P.length ? Math.max(...P.map((q) => q.h)) : 5.3;
+  let spread = 0; P.forEach((q) => { spread = Math.max(spread, Math.abs(q.p.x - center.x) * 2, Math.abs(q.p.z - center.z)); });
+  const side = shot.side != null ? shot.side : ((shot.i % 2) ? -1 : 1);
+  let from, to, fov = 40;
+  if (shot.from && shot.to) { from = V(shot.from).add(o); to = V(shot.to).add(o); fov = shot.fov || 40; }
+  else if (kind === 'aerial') { const a = s.info.aerial || { from: [0, 55, 45], to: [0, 0, -20] }; from = V(a.from).add(o); to = V(a.to).add(o); fov = 50; }
+  else if (kind === 'establish') { from = new THREE.Vector3(o.x + side * 10, 9, o.z + 34); to = new THREE.Vector3(o.x, 5, o.z - 18); fov = 52; }
+  else if (kind === 'close') { const d = 6.5 * hMax / 5.3; from = center.clone().add(new THREE.Vector3(side * d * 0.18, hMax * 0.08, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.2, 0)); fov = 34; }
+  else if (kind === 'medium') { const d = 14 * hMax / 5.3 + spread * 0.9; from = center.clone().add(new THREE.Vector3(side * d * 0.22, hMax * 0.05, d)); to = center.clone().add(new THREE.Vector3(0, -hMax * 0.06, 0)); fov = 38; }
+  else if (kind === 'two') { const d = 12 + spread * 1.25; from = center.clone().add(new THREE.Vector3(side * d * 0.25, 0.6, d)); to = center.clone().add(new THREE.Vector3(0, -0.5, 0)); fov = 40; }
+  else if (kind === 'low') { const d = 8 * hMax / 5.3 + spread; from = center.clone().add(new THREE.Vector3(side * 1.5, -hMax * 0.5, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.12, 0)); fov = 48; }
+  else if (kind === 'high') { const d = 10 + spread; from = center.clone().add(new THREE.Vector3(side * 2, 12, d * 0.8)); to = center.clone().add(new THREE.Vector3(0, -2, 0)); fov = 44; }
+  else if (kind === 'over') { // over the shoulder of the first id, looking at the second
+    const A = P[0] ? P[0].p : center, B = P[1] ? P[1].p.clone().setY(P[1].p.y + P[1].h * 0.7) : center; const dir = B.clone().sub(A).setY(0).normalize();
+    from = A.clone().add(new THREE.Vector3(-dir.z * 1.6 * side, 5.6, dir.x * 1.6 * side)).add(dir.clone().multiplyScalar(-4)); to = B; fov = 38;
+  }
+  else if (kind === 'prop') { const pr = props[arg]; let pp = center, sz = 3; if (pr) { const bx = new THREE.Box3().setFromObject(pr.o); pp = bx.getCenter(new THREE.Vector3()); const v = bx.getSize(new THREE.Vector3()); sz = Math.max(v.x, v.y, v.z, 1.5); } const d = Math.max(7, sz * 3.4); from = pp.clone().add(new THREE.Vector3(side * d * 0.15, d * 0.12, d)); to = pp.clone(); fov = 36; }
+  else { const d = 20 + spread * 1.1; from = center.clone().add(new THREE.Vector3(side * d * 0.3, 3.2, d)); to = center.clone().add(new THREE.Vector3(0, -1.2, 0)); fov = 44; }
+  return { from, to, fov };
+}
+function camAt(t) {
+  let s = SHOTS[0]; for (const x of SHOTS) if (x.t0 <= t) s = x;
+  const u = (t - s.t0) / Math.max(0.1, s.t1 - s.t0);
+  // frame on the shot's start and end positions so walking people stay in frame
+  const A = framing(s, s.t0 + 0.01), B = framing(s, Math.min(s.t1 - 0.01, s.t0 + 0.01 + (s.t1 - s.t0)));
+  const e = ease(u), from = A.from.clone().lerp(B.from, e * (s.follow === false ? 0 : 1)), to = A.to.clone().lerp(B.to, e * (s.follow === false ? 0 : 1));
+  const off = from.clone().sub(to); let fov = A.fov;
+  const mv = s.move || 'drift';
+  if (mv === 'push') off.multiplyScalar(lerp(1.08, 0.82, e));
+  else if (mv === 'pull') off.multiplyScalar(lerp(0.85, 1.2, e));
+  else if (mv === 'zoom') fov = lerp(fov * 1.25, fov * 0.8, ease(clamp(u * 3, 0, 1)));
+  else if (mv === 'orbit') off.applyAxisAngle(new THREE.Vector3(0, 1, 0), lerp(-0.25, 0.25, e));
+  else if (mv === 'rise') { off.y += lerp(-2, 6, e); }
+  else if (mv === 'drift') off.multiplyScalar(lerp(1.03, 0.97, e));
+  let pos = to.clone().add(off);
+  if (mv === 'pan') { const sv = new THREE.Vector3(off.z, 0, -off.x).normalize().multiplyScalar(lerp(-3, 3, e)); pos.add(sv); to.add(sv); }
+  if (s.fx === 'shake' || (s.shake_at && Math.abs(t - T(s.shake_at)) < 0.5)) { const k = 0.25; pos.x += Math.sin(t * 61) * k; pos.y += Math.sin(t * 47) * k; }
+  pos.y = Math.max(pos.y, 0.7);
+  const so = SO(s.set); if (so.interior) { pos.x = clamp(pos.x, so.origin.x - 13, so.origin.x + 13); pos.y = Math.min(pos.y, 11); }
+  // cut punch: start each shot a touch closer
+  const punch = 1 - 0.035 * Math.max(0, 1 - (t - s.t0) / 0.25); pos = to.clone().add(pos.clone().sub(to).multiplyScalar(punch));
+  return { shot: s, pos, to, fov };
+}
+
+// ---------- captions (word-by-word, groups of up to 3 words, one colored keyword)
+const capEl = document.getElementById('cap');
+const KEY = new Set((EP.keywords || []).map(norm));
+const GROUPS = []; { let cur = []; WORDS.forEach((w, i) => { cur.push(i); const brk = /[.!?,]$/.test(w.w) || cur.length >= 3 || cur.map((k) => WORDS[k].w).join(' ').length > 15 || (WORDS[i + 1] && WORDS[i + 1].line !== w.line); if (brk) { GROUPS.push(cur); cur = []; } }); if (cur.length) GROUPS.push(cur); }
+let lastCap = '';
+function caption(t) {
+  let html = '';
+  for (const g of GROUPS) { const s = WORDS[g[0]].s, e = WORDS[g[g.length - 1]].e + 0.15; if (t >= s && t < e) { html = g.filter((k) => WORDS[k].s <= t + 0.02).map((k) => { const w = WORDS[k].w.replace(/[<>&]/g, ''); return KEY.has(norm(w)) ? '<span class="k">' + w + '</span>' : w; }).join(' '); break; } }
+  if (html !== lastCap) { capEl.innerHTML = html; lastCap = html; }
+}
+// full-screen flash overlay for scene beats
+const flashEl = document.getElementById('flash');
+const FLASHES = (EP.flashes || []).map((f) => ({ t: T(f.at), color: f.color || '#ffffff' }));
+
+// ---------- per-frame
+function faceAngle(st, wp, camPos, t) {
+  if (st.walking) return st.walking.dir;
+  const f = st.face;
+  if (typeof f === 'number') return f * Math.PI / 180;
+  if (f && cast[f]) { const q = worldPos(f, t).p; return Math.atan2(q.x - wp.x, q.z - wp.z); }
+  if (f === 'away') return Math.PI;
+  return Math.atan2(camPos.x - wp.x, camPos.z - wp.z) * 0.65; // "cam": mostly toward the camera
+}
+const holdCache = {};
+function holdObj(id, name) { if (!name) return null; const k = id + '|' + name; if (!holdCache[k]) { const pr = props[name]; const spec = pr ? null : PROPS[name] ? PROPS[name]({}) : null; holdCache[k] = pr ? pr.o : spec ? buildProp(spec) : null; if (holdCache[k] && !pr) holdCache[k].scale.multiplyScalar(0.6); } return holdCache[k]; }
+
+function renderAt(t) {
+  t = clamp(t, 0, DUR);
+  const cam = camAt(t); const so = SO(cam.shot.set);
+  for (const k in setObjs) setObjs[k].g.visible = setObjs[k] === so;
+  const look = cam.shot.look || so.look;
+  rig.set(look, [so.origin.x + (cam.to.x - so.origin.x) * 0.6, 0, cam.to.z], cam.pos);
+  camera.position.copy(cam.pos); camera.fov = cam.fov; camera.updateProjectionMatrix(); camera.lookAt(cam.to);
+  for (const id of castIds) {
+    const c = cast[id]; const st = stateOf(id, t); const s = SO(st.set);
+    if (c.a.parent !== s.g) s.g.add(c.a);
+    c.a.visible = !st.hidden && s === so;
+    if (!c.a.visible) continue;
+    c.a.position.set(st.pos[0], 0, st.pos[1]);
+    const wp = c.a.getWorldPosition(new THREE.Vector3());
+    c.a.rotation.set(0, faceAngle(st, wp, cam.pos, t) + (c.turn || 0), 0);
+    const tk = talking(id, t);
+    const pose = st.pose, pst = { expr: EXPRS.includes(st.expr) ? st.expr : 'neutral', talk: tk, blink: pose === 'sleep' || ((t + (c.rv || 0) * 3) % 3.1) > 3.0 };
+    if (st.walking) { pst.walk = st.walking.phase; pst.run = st.walking.run; }
+    else if (pose && POSES[pose]) pst.pose = pose;
+    else if (pose) pst[pose] = pose === 'jump' ? Math.abs(Math.sin((t - (st.poseT0 || 0)) * 6)) * 1.4 : true;
+    pst.holdObj = holdObj(id, st.hold);
+    poseAvatar(c.a, pst, t);
+    applyEffects(c.a, st.fxNow, t);
+  }
+  for (const k in props) { const p = props[k]; const home = SO(p.set).g; if (!p.o.parent) { home.add(p.o); const at = p.spec.at || [0, 0, 0]; p.o.position.set(at[0], at[1] || 0, at[2] || 0); } const held = p.o.parent !== home; if (held || p.handOnly) { p.o.visible = held; continue; } p.o.visible = t >= p.t0 && t < p.t1; if (p.spec.spin) p.o.rotation.y = t * p.spec.spin; if (p.spec.bob) p.o.position.y = (p.spec.at[1] || 0) + Math.sin(t * 2) * 0.3; if (p.spec.pop_in && t >= p.t0) p.o.scale.setScalar(p.base * (1 + 0.25 * Math.max(0, 1 - (t - p.t0) / 0.25)) * ease((t - p.t0) / 0.18)); }
+  rains.forEach((r) => { r.g.visible = t >= r.t0 && t < r.t1; if (r.g.visible) r.g.userData.update(t - r.t0); });
+  composer.render();
+  caption(t);
+  let fl = 0, fc = '#fff'; FLASHES.forEach((f) => { const d = t - f.t; if (d >= 0 && d < 0.35) { fl = Math.max(fl, 1 - d / 0.35); fc = f.color; } });
+  if (flashEl) { flashEl.style.opacity = fl.toFixed(3); flashEl.style.background = fc; }
+}
+window.renderAt = renderAt;
+window.__town = { DUR, T, SHOTS, cast, stateOf };
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+renderAt(0);

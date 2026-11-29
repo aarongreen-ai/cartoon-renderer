@@ -39,8 +39,9 @@ function faceTexture(skin, expr, mouth, blink) {
     g.beginPath(); g.ellipse(x, ey, 8 * big, 14 * big, 0, 0, Math.PI * 2); g.fill();
     if (expr === 'shocked' || expr === 'worried' || expr === 'cry') { g.fillStyle = '#fff'; g.beginPath(); g.arc(x + 2, ey - 5, 3, 0, Math.PI * 2); g.fill(); g.fillStyle = ink; }
   });
-  const brows = { sad: [8, -10], worried: [8, -12], cry: [8, -12], angry: [-10, 10], determined: [-8, 8], shocked: [-6, -6], smug: [0, -8] }[expr];
-  if (brows) { g.lineWidth = 6; [-1, 1].forEach((s) => { const x = cx + s * ex; g.beginPath(); g.moveTo(x - s * 14, ey - 26 + brows[0] * 0.5); g.lineTo(x + s * 14, ey - 26 - brows[1] * 0.5); g.stroke(); }); }
+  // brows as [inner, outer] offsets in px (negative = higher)
+  const brows = { sad: [-9, 3], worried: [-11, 1], cry: [-11, 1], angry: [9, -6], determined: [6, -4], shocked: [-9, -9], smug: [2, -5] }[expr];
+  if (brows) { g.lineWidth = 8; [-1, 1].forEach((s) => { const x = cx + s * ex; g.beginPath(); g.moveTo(x - s * 14, ey - 25 + brows[0]); g.lineTo(x + s * 14, ey - 25 + brows[1]); g.stroke(); }); }
   if (expr === 'cry') { g.fillStyle = '#6cc4ff'; [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(cx + s * ex, ey + 30, 5, 12, 0, 0, Math.PI * 2); g.fill(); }); g.fillStyle = ink; }
   const my = 160; g.lineWidth = 6;
   if (mouth > 0 || expr === 'shocked') {
@@ -94,14 +95,14 @@ export function makeAvatar(p) {
   const hairM = plastic(p.hairColor, { roughness: 0.6, side: THREE.DoubleSide });
   const H = (geo, x, y, z, rx, ry, rz, sx, sy, sz) => { const o = mesh(geo, hairM); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0); if (sx) o.scale.set(sx, sy, sz); head.add(o); return o; };
   if (p.hair !== 'bald' && p.hat !== 'top') {
-    H(new THREE.SphereGeometry(0.71, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 0.2, -0.05, 0, 0, 0, 1, 0.86, 1);
-    H(rbox(1.34, 0.6, 0.5, 0.2), 0, 0.12, -0.42);
+    H(new THREE.SphereGeometry(0.71, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 0.24, -0.05, 0, 0, 0, 1, 0.84, 1);
+    H(rbox(1.22, 0.6, 0.5, 0.2), 0, 0.14, -0.5);
     if (p.hair === 'spiky') for (let i = 0; i < 6; i++) { const a = (i / 5 - 0.5) * 2.0; H(new THREE.ConeGeometry(0.22, 0.6, 6), Math.sin(a) * 0.45, 0.62, Math.cos(a) * 0.2 - 0.05, -0.4 + Math.cos(a) * 0.25, 0, -a * 0.55); }
     if (p.hair === 'swoop') H(rbox(1.3, 0.34, 0.6, 0.16), 0.08, 0.5, 0.28, 0.25, 0, -0.18);
     if (p.hair === 'curly') for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI * 2; H(new THREE.SphereGeometry(0.3, 12, 10), Math.sin(a) * 0.55, 0.42 + Math.cos(a * 2) * 0.06, Math.cos(a) * 0.5 - 0.05); }
     if (p.hair === 'long') { H(rbox(1.42, 1.5, 0.4, 0.18), 0, -0.3, -0.42); [-1, 1].forEach((s) => H(rbox(0.3, 1.3, 0.6, 0.12), s * 0.66, -0.2, -0.05)); }
     if (p.hair === 'bun') H(new THREE.SphereGeometry(0.34, 18, 14), 0, 0.78, -0.25);
-    if (p.hair !== 'spiky') H(rbox(1.16, 0.18, 0.26, 0.08), 0, 0.5, 0.48);
+    H(new THREE.CylinderGeometry(0.6, 0.69, 0.42, 40, 1, true, -Math.PI * 0.55, Math.PI * 1.1), 0, 0.51, 0); // even hairline across the forehead
   }
   if (p.hat) {
     const hatM = plastic(p.hatColor || '#d33');
@@ -123,8 +124,8 @@ export function poseAvatar(a, st, t) {
   const mouth = st.talk > 0.66 ? 3 : st.talk > 0.33 ? 2 : st.talk > 0.06 ? 1 : 0;
   u.faceM.map = faceTexture(p.skin, st.expr || 'neutral', mouth, !!st.blink);
   const ph = t * 1.7 + p.seed;
-  u.torso.rotation.set(st.lean || 0, 0, 0);
-  u.head.rotation.set(st.headTilt || 0, st.headTurn || 0, Math.sin(ph) * 0.02 + (st.talk > 0.06 ? Math.sin(t * 8 + p.seed) * 0.03 : 0));
+  u.torso.rotation.set(0, 0, 0);
+  u.head.rotation.set(0, st.headTurn || 0, Math.sin(ph) * 0.02 + (st.talk > 0.06 ? Math.sin(t * 8 + p.seed) * 0.03 : 0));
   let la = 0, ra = 0, laZ = 0, raZ = 0, ll = 0, rl = 0, by = 0;
   if (st.walk != null) { const w = Math.sin(st.walk * Math.PI * 2), amp = st.run ? 1.0 : 0.6; la = w * amp; ra = -w * amp; ll = -w * amp; rl = w * amp; by = Math.abs(Math.cos(st.walk * Math.PI * 2)) * (st.run ? 0.18 : 0.06); }
   else { la = Math.sin(ph) * 0.03; ra = -Math.sin(ph) * 0.03; }
@@ -136,7 +137,41 @@ export function poseAvatar(a, st, t) {
   if (st.facepalm) { ra = -2.6; raZ = -0.45; }
   if (st.reach) la = ra = -1.45;
   if (st.sit) { ll = rl = -1.57; by = -0.9; }
+  let lean = st.lean || 0, lie = 0, tilt = st.headTilt || 0;
+  const k = st.pose && POSES[st.pose];
+  if (k) { const r = k(t + p.seed, st); if (r.la != null) la = r.la; if (r.ra != null) ra = r.ra; if (r.laZ != null) laZ = r.laZ; if (r.raZ != null) raZ = r.raZ; if (r.ll != null) ll = r.ll; if (r.rl != null) rl = r.rl; if (r.by != null) by = r.by; if (r.lean != null) lean = r.lean; if (r.lie) lie = r.lie; if (r.tilt != null) tilt = r.tilt; }
+  u.torso.rotation.x = lean; u.head.rotation.x = tilt;
   u.arms[0].rotation.set(la, 0, laZ); u.arms[1].rotation.set(ra, 0, raZ);
   u.legs[0].rotation.set(ll, 0, 0); u.legs[1].rotation.set(rl, 0, 0);
   u.body.position.y = by + (st.jump || 0);
+  u.body.rotation.x = lie; if (lie) u.body.position.y += 0.5; u.body.position.z = lie ? 2.6 : 0;
+  // something held in the right hand (a prop object passed in st.holdObj)
+  if (st.holdObj !== u.held) { if (u.held) u.arms[1].remove(u.held); u.held = st.holdObj || null; if (u.held) { u.held.position.set(0, -1.95, 0.35); u.arms[1].add(u.held); } }
 }
+// named poses: arm/leg angles as functions of time. Names are what the writer uses.
+const sw = (t, f, a) => Math.sin(t * f) * a;
+export const POSES = {
+  shrug: (t) => ({ la: -0.35, ra: -0.35, laZ: -0.55, raZ: 0.55, tilt: 0.12 }),
+  think: (t) => ({ ra: -2.25, raZ: -0.55, la: -0.9, laZ: 0.45, tilt: -0.12 }),
+  clap: (t) => ({ la: -1.35, ra: -1.35, laZ: 0.25 + sw(t, 18, 0.22), raZ: -0.25 - sw(t, 18, 0.22) }),
+  cheer: (t) => ({ laZ: -2.7 + sw(t, 10, 0.25), raZ: 2.7 - sw(t, 10, 0.25), la: 0, ra: 0, by: Math.abs(Math.sin(t * 7)) * 0.7 }),
+  phone: (t) => ({ ra: -2.7, raZ: -0.75, tilt: 0.05 }),
+  hold: (t) => ({ la: -1.25, ra: -1.25, laZ: 0.2, raZ: -0.2 }),
+  present: (t) => ({ ra: -1.2, raZ: 0.6 }),
+  hips: (t) => ({ la: 0.15, ra: 0.15, laZ: -0.7, raZ: 0.7 }),
+  scared: (t) => ({ la: -2.4, ra: -2.4, laZ: 0.35 + sw(t, 30, 0.06), raZ: -0.35 - sw(t, 30, 0.06), by: -0.2, lean: 0.2 }),
+  cower: (t) => ({ la: -2.6, ra: -2.6, laZ: 0.45, raZ: -0.45, ll: -1.0, rl: -1.0, by: -0.75, lean: 0.45, tilt: 0.3 }),
+  kneel: (t) => ({ ll: -1.57, rl: 0, by: -0.95, la: -0.4, ra: -0.4 }),
+  sad: (t) => ({ la: 0.05, ra: 0.05, lean: 0.18, tilt: 0.35 }),
+  dance: (t) => ({ laZ: -1.4 + sw(t, 8, 0.9), raZ: 1.4 + sw(t, 8, 0.9), ll: sw(t, 8, 0.4), rl: -sw(t, 8, 0.4), by: Math.abs(Math.sin(t * 8)) * 0.3, tilt: sw(t, 4, 0.15) }),
+  pointUp: (t) => ({ ra: 0, raZ: 2.9, tilt: -0.3 }),
+  hug: (t) => ({ la: -1.4, ra: -1.4, laZ: -0.45, raZ: 0.45 }),
+  beg: (t) => ({ la: -1.5, ra: -1.5, laZ: 0.15, raZ: -0.15, ll: -1.57, rl: -1.57, by: -1.9, lean: 0.1, tilt: -0.25 }),
+  sleep: (t) => ({ lie: -Math.PI / 2, la: 0, ra: 0, ll: 0, rl: 0 }),
+  lie: (t) => ({ lie: -Math.PI / 2, la: 0, ra: 0, ll: 0, rl: 0 }),
+  sitdesk: (t) => ({ ll: -1.57, rl: -1.57, by: -0.9, la: -1.2, ra: -1.2 }),
+  angry: (t) => ({ la: 0.1, ra: 0.1, laZ: -0.25 + sw(t, 20, 0.05), raZ: 0.25 - sw(t, 20, 0.05), lean: 0.1 }),
+  stretch: (t) => ({ laZ: -2.9, raZ: 2.9, la: 0, ra: 0, by: 0.1 }),
+  facepalm: (t) => ({ ra: -2.6, raZ: -0.45, tilt: 0.25 }),
+};
+export const POSE_NAMES = Object.keys(POSES).concat(['walk', 'run', 'wave', 'point', 'armsUp', 'cross', 'reach', 'sit', 'jump']);

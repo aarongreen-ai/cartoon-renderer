@@ -1,0 +1,671 @@
+{
+ "id": "example-grow",
+ "title": "Helping makes you taller",
+ "keywords": [
+  "grow",
+  "giant",
+  "tiny",
+  "nothing",
+  "counting"
+ ],
+ "look": "day",
+ "narration": [
+  {
+   "text": "In this town, every time you help someone, you grow an inch."
+  },
+  {
+   "text": "The mailman is basically a giant."
+  },
+  {
+   "text": "The mayor? Tiny."
+  },
+  {
+   "text": "And me? I've been the same size my whole life."
+  },
+  {
+   "text": "So today, I decided to help everyone."
+  },
+  {
+   "text": "I carried groceries. I walked dogs. Nothing."
+  },
+  {
+   "text": "That night, I found Mrs. Lee's cat stuck in a tree, and I forgot all about growing."
+  },
+  {
+   "text": "The next morning, I hit my head on the door."
+  },
+  {
+   "text": "Turns out it only counts when you're not counting."
+  }
+ ],
+ "sets": [
+  {
+   "id": "street",
+   "type": "street",
+   "look": "day"
+  },
+  {
+   "id": "room",
+   "type": "bedroom",
+   "look": "morning"
+  },
+  {
+   "id": "park",
+   "type": "park",
+   "look": "night"
+  }
+ ],
+ "cast": [
+  {
+   "id": "me",
+   "set": "room",
+   "at": [
+    0,
+    -4
+   ],
+   "avatar": {
+    "shirt": "#2f6fe0",
+    "print": "star",
+    "hair": "spiky",
+    "hairColor": "#5a3620"
+   }
+  },
+  {
+   "id": "mailman",
+   "set": "street",
+   "at": [
+    -4,
+    -12
+   ],
+   "avatar": {
+    "shirt": "#3f6fd8",
+    "hat": "cap",
+    "hatColor": "#2b3346",
+    "hair": "short",
+    "skin": "#c98d63",
+    "print": "text:MAIL",
+    "printColor": "#ffffff"
+   }
+  },
+  {
+   "id": "mayor",
+   "set": "street",
+   "at": [
+    5,
+    -14
+   ],
+   "avatar": {
+    "shirt": "#1d1d22",
+    "print": "tie",
+    "printColor": "#c0392b",
+    "hat": "top",
+    "hatColor": "#1d1d22",
+    "sleeves": "long",
+    "hair": "bald",
+    "glasses": true
+   }
+  },
+  {
+   "id": "lee",
+   "set": "park",
+   "at": [
+    6,
+    -6
+   ],
+   "hidden": true,
+   "avatar": {
+    "shirt": "#e84d8a",
+    "hair": "bun",
+    "hairColor": "#d8d8d8",
+    "glasses": true,
+    "print": "heart",
+    "printColor": "#ffffff"
+   }
+  }
+ ],
+ "crowds": [
+  {
+   "id": "town",
+   "set": "street",
+   "count": 12,
+   "area": [
+    -11,
+    -40,
+    11,
+    -18
+   ],
+   "seed": 7
+  }
+ ],
+ "props": [
+  {
+   "id": "podium",
+   "set": "street",
+   "prop": "podium",
+   "at": [
+    5,
+    0,
+    -12.2
+   ],
+   "scale": 0.55
+  },
+  {
+   "id": "groceries",
+   "set": "street",
+   "prop": "box",
+   "opts": {
+    "color": "#c9935a"
+   }
+  },
+  {
+   "id": "cat",
+   "set": "park",
+   "at": [
+    -8.6,
+    8.4,
+    -7.0
+   ],
+   "rot": 20,
+   "prop": {
+    "parts": [
+     {
+      "shape": "box",
+      "size": [
+       1.4,
+       0.9,
+       0.8
+      ],
+      "pos": [
+       0,
+       0.5,
+       0
+      ],
+      "color": "#f29a3c"
+     },
+     {
+      "shape": "box",
+      "size": [
+       0.9,
+       0.8,
+       0.8
+      ],
+      "pos": [
+       0.9,
+       1.0,
+       0
+      ],
+      "color": "#f29a3c"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.18,
+       0.4
+      ],
+      "pos": [
+       0.7,
+       1.55,
+       0.22
+      ],
+      "color": "#f29a3c"
+     },
+     {
+      "shape": "cone",
+      "size": [
+       0.18,
+       0.4
+      ],
+      "pos": [
+       1.1,
+       1.55,
+       0.22
+      ],
+      "color": "#f29a3c"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.1,
+       0.1,
+       1.2
+      ],
+      "pos": [
+       -0.9,
+       1.0,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       40
+      ],
+      "color": "#f29a3c"
+     },
+     {
+      "shape": "sphere",
+      "size": [
+       0.08
+      ],
+      "pos": [
+       1.35,
+       1.1,
+       0.42
+      ],
+      "color": "#111111"
+     },
+     {
+      "shape": "sphere",
+      "size": [
+       0.08
+      ],
+      "pos": [
+       1.35,
+       1.1,
+       -0.42
+      ],
+      "color": "#111111"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tree",
+   "set": "park",
+   "at": [
+    -6,
+    0,
+    -10
+   ],
+   "prop": {
+    "parts": [
+     {
+      "shape": "cyl",
+      "size": [
+       0.6,
+       0.8,
+       9
+      ],
+      "pos": [
+       0,
+       4.5,
+       0
+      ],
+      "color": "#8a5a34"
+     },
+     {
+      "shape": "cyl",
+      "size": [
+       0.25,
+       0.3,
+       3.4
+      ],
+      "pos": [
+       -1.4,
+       9.3,
+       0
+      ],
+      "rot": [
+       0,
+       0,
+       60
+      ],
+      "color": "#8a5a34"
+     },
+     {
+      "shape": "sphere",
+      "size": [
+       3.6
+      ],
+      "pos": [
+       0,
+       11.5,
+       -1
+      ],
+      "color": "#3f8f4a"
+     },
+     {
+      "shape": "sphere",
+      "size": [
+       2.6
+      ],
+      "pos": [
+       2.6,
+       10.4,
+       -0.4
+      ],
+      "color": "#4fa04f"
+     }
+    ]
+   }
+  }
+ ],
+ "acts": [
+  {
+   "at": "start",
+   "who": "town",
+   "fx": {
+    "scale": [
+     0.55,
+     1.7
+    ]
+   }
+  },
+  {
+   "at": "start",
+   "who": "mailman",
+   "fx": {
+    "scale": 2.1
+   },
+   "pose": "wave"
+  },
+  {
+   "at": "start",
+   "who": "mayor",
+   "fx": {
+    "scale": 0.45
+   },
+   "expr": "smug"
+  },
+  {
+   "at": {
+    "line": 2,
+    "word": "tiny"
+   },
+   "who": "mayor",
+   "pose": "hips",
+   "expr": "angry"
+  },
+  {
+   "at": {
+    "line": 3
+   },
+   "who": "me",
+   "pose": "sad",
+   "expr": "sad",
+   "fx": {
+    "label": "4 FT",
+    "labelColor": "#ffffff"
+   }
+  },
+  {
+   "at": {
+    "line": 4,
+    "word": "decided"
+   },
+   "who": "me",
+   "set": "street",
+   "at_pos": [
+    0,
+    6
+   ],
+   "pose": "hips",
+   "expr": "determined",
+   "fx": {
+    "label": ""
+   }
+  },
+  {
+   "at": {
+    "line": 4,
+    "word": "everyone"
+   },
+   "who": "me",
+   "walkTo": [
+    -2,
+    -4
+   ]
+  },
+  {
+   "at": {
+    "line": 5,
+    "word": "carried"
+   },
+   "who": "me",
+   "hold": "groceries",
+   "pose": "hold",
+   "expr": "happy",
+   "walkTo": [
+    3,
+    -9
+   ]
+  },
+  {
+   "at": {
+    "line": 5,
+    "word": "walked"
+   },
+   "who": "me",
+   "hold": null,
+   "pose": null,
+   "walkTo": [
+    -3,
+    -6
+   ]
+  },
+  {
+   "at": {
+    "line": 5,
+    "word": "nothing"
+   },
+   "who": "me",
+   "pose": "shrug",
+   "expr": "worried",
+   "face": "cam",
+   "fx": {
+    "label": "+0 IN",
+    "labelColor": "#ffffff"
+   }
+  },
+  {
+   "at": {
+    "line": 6
+   },
+   "who": "me",
+   "set": "park",
+   "at_pos": [
+    3,
+    4
+   ],
+   "pose": null,
+   "expr": "worried",
+   "fx": {
+    "label": ""
+   },
+   "walkTo": [
+    -4,
+    -6
+   ]
+  },
+  {
+   "at": {
+    "line": 6,
+    "word": "cat"
+   },
+   "who": "me",
+   "face": "tree",
+   "pose": "reach",
+   "expr": "determined"
+  },
+  {
+   "at": {
+    "line": 6,
+    "word": "forgot"
+   },
+   "who": "lee",
+   "show": true,
+   "pose": "clap",
+   "expr": "happy",
+   "face": "me"
+  },
+  {
+   "at": {
+    "line": 6,
+    "word": "forgot"
+   },
+   "who": "me",
+   "pose": "hold",
+   "expr": "happy",
+   "hold": "cat",
+   "face": "lee"
+  },
+  {
+   "at": {
+    "line": 7
+   },
+   "who": "me",
+   "set": "room",
+   "at_pos": [
+    0,
+    -4
+   ],
+   "pose": "stretch",
+   "hold": null,
+   "expr": "neutral",
+   "face": 0
+  },
+  {
+   "at": {
+    "line": 7,
+    "word": "hit"
+   },
+   "who": "me",
+   "pose": "facepalm",
+   "expr": "shocked",
+   "fx": {
+    "scale": 1.45
+   }
+  },
+  {
+   "at": {
+    "line": 8,
+    "word": "counts"
+   },
+   "who": "me",
+   "pose": "cheer",
+   "expr": "happy",
+   "fx": {
+    "label": "+1 FT",
+    "labelColor": "#7cff6a",
+    "glow": "#ffe28a"
+   }
+  }
+ ],
+ "shots": [
+  {
+   "cam": "aerial",
+   "set": "street",
+   "move": "push"
+  },
+  {
+   "at": {
+    "line": 1
+   },
+   "cam": "low:mailman",
+   "set": "street",
+   "move": "rise"
+  },
+  {
+   "at": {
+    "line": 2
+   },
+   "cam": "medium:mayor",
+   "set": "street",
+   "move": "push"
+  },
+  {
+   "at": {
+    "line": 3
+   },
+   "cam": "medium:me",
+   "set": "room",
+   "move": "push"
+  },
+  {
+   "at": {
+    "line": 4,
+    "word": "decided"
+   },
+   "cam": "wide:me",
+   "set": "street",
+   "move": "pull"
+  },
+  {
+   "at": {
+    "line": 5
+   },
+   "cam": "medium:me",
+   "set": "street",
+   "move": "pan"
+  },
+  {
+   "at": {
+    "line": 5,
+    "word": "nothing"
+   },
+   "cam": "close:me",
+   "set": "street",
+   "move": "push"
+  },
+  {
+   "at": {
+    "line": 6
+   },
+   "cam": "establish",
+   "set": "park",
+   "move": "push"
+  },
+  {
+   "at": {
+    "line": 6,
+    "word": "cat"
+   },
+   "cam": "prop:cat",
+   "set": "park",
+   "move": "zoom"
+  },
+  {
+   "at": {
+    "line": 6,
+    "word": "forgot"
+   },
+   "cam": "two:me,lee",
+   "set": "park",
+   "move": "orbit"
+  },
+  {
+   "at": {
+    "line": 7
+   },
+   "cam": "high:me",
+   "set": "room",
+   "move": "drift"
+  },
+  {
+   "at": {
+    "line": 7,
+    "word": "hit"
+   },
+   "cam": "low:me",
+   "set": "room",
+   "move": "push",
+   "fx": "shake"
+  },
+  {
+   "at": {
+    "line": 8
+   },
+   "cam": "close:me",
+   "set": "room",
+   "move": "push"
+  }
+ ],
+ "flashes": [
+  {
+   "at": {
+    "line": 7,
+    "word": "hit"
+   },
+   "color": "#ffffff"
+  }
+ ]
+}

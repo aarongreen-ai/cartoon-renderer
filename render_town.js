@@ -1,0 +1,136 @@
+#!/usr/bin/env node
+// Renders a town story ("In this town...") on the render machine.
+// usage: node render_town.js episodes/town/<id>.json out.mp4 [--fake-timing]
+// The episode carries narration lines and, from n8n, voice: { src: repo path of the ElevenLabs mp3, alignment: {characters, character_start_times_seconds, character_end_times_seconds} }.
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const [, , epPath, outMp4] = process.argv;
+const fake = process.argv.includes('--fake-timing');
+const here = __dirname;
+const ep = JSON.parse(fs.readFileSync(epPath, 'utf8'));
+const work = path.join(here, 'work_town');
+fs.rmSync(work, { recursive: true, force: true });
+fs.mkdirSync(path.join(work, 'dl'), { recursive: true });
+const proj = path.join(work, 'proj');
+const TEMPO = ep.tempo || 1.1;     // overall speed-up, like the reels
+const PITCH = ep.pitch || 1.05;    // slight lift for energy (adult narrator, not a character voice)
+const MAX_GAP = 0.32;              // longest pause kept between words
+const sh = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }).toString();
+const dur = (f) => parseFloat(sh('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]));
+
+async function dl(src, file) {
+  if (!/^https?:/i.test(src)) { fs.copyFileSync(path.join(here, src), file); return file; }
+  let last = '';
+  for (let i = 0; i < 9; i++) {
+    try { const r = await fetch(src); if (!r.ok) throw new Error('HTTP ' + r.status); fs.writeFileSync(file, Buffer.from(await r.arrayBuffer())); return file; }
+    catch (e) { last = e.message; console.log('download retry', i + 1, src, last); await new Promise((r) => setTimeout(r, 5000 + i * 2500)); }
+  }
+  throw new Error('download failed ' + src + ' ' + last);
+}
+
+// ---------- 0. keep the writer's directions inside what the engine knows
+const SET_TYPES = ['street', 'fair', 'housefront', 'home', 'kitchen', 'bedroom', 'school', 'store', 'park', 'void'];
+const LOOKS = ['day', 'morning', 'sunset', 'night', 'indoor', 'indoor_night', 'gloom'];
+const CAMS = ['wide', 'medium', 'close', 'two', 'low', 'high', 'over', 'aerial', 'establish', 'prop'];
+const MOVES = ['push', 'pull', 'zoom', 'orbit', 'rise', 'pan', 'drift', 'none'];
+const SHAPES = ['box', 'sphere', 'cyl', 'hex', 'cone', 'torus', 'dome'];
+const HAIRS = ['spiky', 'short', 'long', 'bun', 'bald', 'curly', 'swoop'];
+const HATS = ['cap', 'beanie', 'party', 'top'];
+const isCol = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+const num = (x, a, b, d) => { x = +x; return isFinite(x) ? Math.max(a, Math.min(b, x)) : d; };
+function sanitize(ep) {
+  const nL = (ep.narration || []).length;
+  ep.narration = (ep.narration || []).filter((l) => l && l.text).slice(0, 24).map((l) => ({ text: String(l.text).replace(/\s+/g, ' ').trim(), speaker: l.speaker || null }));
+  const fixA = (a) => { if (a === 'start' || a === 'end') return a; if (!a || typeof a !== 'object') return 'start'; if (a.line != null) a.line = Math.max(0, Math.min(nL - 1, a.line | 0)); return a; };
+  ep.sets = (ep.sets || []).filter((s) => s && s.id).slice(0, 4).map((s) => ({ id: String(s.id), type: SET_TYPES.includes(s.type) ? s.type : 'street', look: LOOKS.includes(s.look) ? s.look : (/home|kitchen|bedroom|school|store/.test(s.type) ? 'indoor' : 'day'), opts: Object.fromEntries(Object.entries(s.opts || {}).filter(([k, v]) => ['wall', 'roof', 'accent', 'board', 'sign', 'floor'].includes(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 40)])) }));
+  if (!ep.sets.length) ep.sets = [{ id: 'street', type: 'street', look: 'day' }];
+  const setIds = ep.sets.map((s) => s.id), okSet = (s) => (setIds.includes(s) ? s : setIds[0]);
+  const av = (a) => { a = a || {}; const o = {}; ['skin', 'shirt', 'pants', 'shoes', 'hairColor', 'hatColor', 'printColor'].forEach((k) => { if (isCol(a[k])) o[k] = a[k]; }); if (HAIRS.includes(a.hair)) o.hair = a.hair; if (HATS.includes(a.hat)) o.hat = a.hat; if (a.glasses) o.glasses = true; if (a.sleeves === 'long') o.sleeves = 'long'; if (typeof a.print === 'string' && /^(star|stripe|stripes|bolt|heart|overalls|tie|text:.{1,6})$/.test(a.print)) o.print = a.print; o.scale = num(a.scale, 0.6, 1.3, 1); return o; };
+  ep.cast = (ep.cast || []).filter((c) => c && c.id).slice(0, 8).map((c) => ({ id: String(c.id), name: c.name, set: okSet(c.set), at: [num((c.at || [])[0], -14, 14, 0), num((c.at || [])[1], -30, 12, 0)], hidden: !!c.hidden, pose: c.pose || null, expr: c.expr || null, avatar: av(c.avatar) }));
+  const ids = ep.cast.map((c) => c.id);
+  ep.crowds = (ep.crowds || []).filter((c) => c).slice(0, 3).map((c, i) => ({ id: String(c.id || 'crowd' + i), set: okSet(c.set), count: num(c.count, 1, 30, 10), area: Array.isArray(c.area) && c.area.length === 4 ? c.area.map((v) => num(v, -60, 20, 0)) : [-12, -34, 12, -14], seed: c.seed | 0 || i + 3 }));
+  const who = new Set(['all', ...ids, ...ep.crowds.map((c) => c.id)]);
+  const part = (p) => p && SHAPES.includes(p.shape) && { shape: p.shape, size: (p.size || []).slice(0, 3).map((v) => num(v, 0.02, 30, 1)), pos: (p.pos || [0, 0, 0]).slice(0, 3).map((v) => num(v, -40, 40, 0)), rot: (p.rot || [0, 0, 0]).slice(0, 3).map((v) => num(v, -360, 360, 0)), color: isCol(p.color) ? p.color : '#cccccc', glow: !!p.glow };
+  const propSpec = (x) => typeof x === 'string' ? x : x && Array.isArray(x.parts) ? { parts: x.parts.map(part).filter(Boolean).slice(0, 40) } : null;
+  ep.props = (ep.props || []).filter((p) => p && p.prop).slice(0, 16).map((p, i) => ({ id: String(p.id || 'prop' + i), set: okSet(p.set), prop: propSpec(p.prop), opts: p.opts && typeof p.opts === 'object' ? p.opts : {}, at: Array.isArray(p.at) ? p.at.slice(0, 3).map((v) => num(v, -60, 60, 0)) : undefined, rot: num(p.rot, -360, 360, 0), scale: num(p.scale, 0.1, 6, 1), from: p.from ? fixA(p.from) : undefined, until: p.until ? fixA(p.until) : undefined, spin: p.spin ? num(p.spin, -6, 6, 1) : undefined, bob: !!p.bob, pop_in: !!p.pop_in })).filter((p) => p.prop);
+  ep.rains = (ep.rains || []).filter((r) => r && r.prop).slice(0, 3).map((r) => ({ set: okSet(r.set), prop: propSpec(r.prop), count: num(r.count, 4, 90, 40), from: fixA(r.from), until: r.until ? fixA(r.until) : undefined })).filter((r) => r.prop);
+  ep.acts = (ep.acts || []).filter((a) => a && who.has(a.who)).slice(0, 80).map((a) => { a.at = fixA(a.at); if (a.until) a.until = fixA(a.until); if (a.set) a.set = okSet(a.set); ['walkTo', 'runTo', 'at_pos'].forEach((k) => { if (a[k]) a[k] = [num(a[k][0], -14, 14, 0), num(a[k][1], -40, 12, 0)]; }); if (a.fx) { const f = {}; const r = (v, lo, hi) => Array.isArray(v) ? [num(v[0], lo, hi, lo), num(v[1], lo, hi, hi)] : num(v, lo, hi, null); if (a.fx.float != null) f.float = r(a.fx.float, 0, 14); if (a.fx.scale != null) f.scale = r(a.fx.scale, 0.2, 3); if (a.fx.glow !== undefined) f.glow = isCol(a.fx.glow) ? a.fx.glow : null; if (a.fx.label !== undefined) f.label = String(a.fx.label || '').slice(0, 10); if (isCol(a.fx.labelColor)) f.labelColor = a.fx.labelColor; if (Array.isArray(a.fx.n)) f.n = [a.fx.n[0] | 0, a.fx.n[1] | 0]; a.fx = f; } return a; });
+  ep.shots = (ep.shots || []).filter((s) => s).slice(0, 30).map((s, i) => { s.at = i === 0 ? 'start' : fixA(s.at); s.set = okSet(s.set); const [k, arg] = String(s.cam || 'wide').split(':'); s.cam = CAMS.includes(k) ? (arg ? k + ':' + arg : k) : 'wide'; if (k === 'prop' && !ep.props.some((p) => p.id === arg)) s.cam = 'wide'; if (!MOVES.includes(s.move)) s.move = 'drift'; if (s.look && !LOOKS.includes(s.look)) delete s.look; delete s.from; delete s.to; return s; });
+  if (!ep.shots.length) ep.shots = [{ at: 'start', set: setIds[0], cam: 'establish', move: 'push' }];
+  ep.flashes = (ep.flashes || []).slice(0, 6).map((f) => ({ at: fixA(f.at), color: isCol(f.color) ? f.color : '#ffffff' }));
+  ep.sfx = (ep.sfx || []).filter((x) => x && x.at && x.name).slice(0, 12).map((x) => ({ at: fixA(x.at), name: String(x.name), vol: num(x.vol, 0.05, 1, 0.4) }));
+  ep.keywords = (ep.keywords || []).slice(0, 8);
+  return ep;
+}
+
+// words from ElevenLabs character alignment, line by line (lines were joined with single spaces)
+function wordsFromAlignment(lines, al) {
+  const ch = al.characters, st = al.character_start_times_seconds, en = al.character_end_times_seconds;
+  const words = []; let cur = null;
+  for (let i = 0; i < ch.length; i++) {
+    if (/\s/.test(ch[i])) { if (cur) { words.push(cur); cur = null; } continue; }
+    if (!cur) cur = { w: '', s: st[i], e: en[i] }; cur.w += ch[i]; cur.e = en[i];
+  }
+  if (cur) words.push(cur);
+  let k = 0;
+  lines.forEach((ln) => { const n = ln.text.split(/\s+/).filter(Boolean).length; ln.words = words.slice(k, k + n).map((w) => ({ w: w.w, s: w.s, e: w.e })); k += n; });
+}
+
+(async () => {
+  sanitize(ep);
+  fs.mkdirSync(path.join(proj, 'assets'), { recursive: true });
+  const L = ep.narration;
+  // ---------- 1. voice: cut long pauses, speed up, lift pitch, level
+  if (!fake && ep.voice && ep.voice.src && ep.voice.alignment) {
+    const raw = await dl(ep.voice.src, path.join(work, 'dl', 'voice_raw.mp3'));
+    wordsFromAlignment(L, ep.voice.alignment);
+    const all = L.flatMap((l) => l.words);
+    // keep-ranges: drop the middle of any gap longer than MAX_GAP
+    const keep = []; let a = Math.max(0, all[0].s - 0.15);
+    for (let i = 1; i < all.length; i++) { const g0 = all[i - 1].e, g1 = all[i].s; if (g1 - g0 > MAX_GAP) { keep.push([a, g0 + MAX_GAP / 2]); a = g1 - MAX_GAP / 2; } }
+    keep.push([a, all[all.length - 1].e + 0.35]);
+    const remap = (t) => { let out = 0; for (const [x, y] of keep) { if (t <= x) return out; if (t <= y) return out + (t - x); out += y - x; } return out; };
+    const filt = keep.map(([x, y], i) => `[0:a]atrim=${x.toFixed(3)}:${y.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,areverse,afade=t=in:d=0.03,areverse[s${i}]`).join(';') + ';' + keep.map((_, i) => `[s${i}]`).join('') + `concat=n=${keep.length}:v=0:a=1[c];[c]aresample=44100,asetrate=${Math.round(44100 * PITCH)},aresample=44100,atempo=${(TEMPO / PITCH).toFixed(4)},loudnorm=I=-14:TP=-1.5:LRA=9[o]`;
+    sh('ffmpeg', ['-v', 'error', '-i', raw, '-filter_complex', filt, '-map', '[o]', '-ar', '44100', '-b:a', '160k', '-y', path.join(proj, 'assets', 'voice.mp3')]);
+    L.forEach((ln) => ln.words.forEach((w) => { w.s = remap(w.s) / TEMPO; w.e = remap(w.e) / TEMPO; }));
+    ep.voice = { src: 'assets/voice.mp3' };
+    ep.duration = Math.round((dur(path.join(proj, 'assets', 'voice.mp3')) + 1.2) * 100) / 100;
+  } else {
+    let t = 0.3;
+    L.forEach((ln) => { ln.words = ln.text.split(/\s+/).filter(Boolean).map((w) => { const d = 0.17 + Math.min(0.42, w.length * 0.04); const o = { w, s: t, e: t + d }; t += d + 0.04; return o; }); t += 0.22; });
+    delete ep.voice; ep.duration = Math.round((t + 1.2) * 100) / 100;
+  }
+
+  // ---------- 2. music and sound effects (repo files under assets/, or URLs from the n8n sound library)
+  const lib = Object.assign({}, ep.sfx_library || {});
+  fs.readdirSync(path.join(here, 'assets', 'sfx')).forEach((f) => { const k = f.replace(/\.mp3$/, ''); if (!lib[k]) lib[k] = 'assets/sfx/' + f; });
+  const words = L.flatMap((l, i) => l.words.map((w) => Object.assign({ line: i }, w)));
+  const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9']/g, '');
+  const T = (a) => { if (a === 'start') return 0; if (a === 'end') return ep.duration; const ln = a.line != null ? L[a.line] : null; const pool = ln ? ln.words : words; if (a.word) { const tg = norm(a.word); let n = a.n || 1; for (const w of pool) { const nw = norm(w.w); if (nw === tg || (tg.length > 3 && nw.startsWith(tg))) if (--n <= 0) return a.end ? w.e : w.s; } } return ln && ln.words[0] ? (a.end ? ln.words[ln.words.length - 1].e : ln.words[0].s) : 0; };
+  const res = [];
+  ep.sfx.forEach((x) => { if (lib[x.name]) res.push({ name: x.name, t: T(x.at), vol: x.vol }); });
+  // a soft whoosh on every change of place, pop on flashes
+  let last = null; ep.shots.forEach((s, i) => { if (i && s.set !== last && lib.whoosh) res.push({ name: 'whoosh', t: Math.max(0, T(s.at) - 0.1), vol: 0.2 }); last = s.set; });
+  const got = {};
+  for (const r of res) { if (!got[r.name]) { got[r.name] = `assets/sfx_${r.name}.mp3`; await dl(lib[r.name], path.join(proj, got[r.name])); } r.src = got[r.name]; }
+  ep.sfx_resolved = res.map((r) => ({ src: r.src, t: Math.max(0, r.t), vol: r.vol }));
+  const mus = ep.music && (ep.music.src || ep.music.url) ? (ep.music.src || ep.music.url) : (fs.existsSync(path.join(here, 'assets', 'music', 'town_default.mp3')) ? 'assets/music/town_default.mp3' : null);
+  if (mus) {
+    const m0 = await dl(mus, path.join(work, 'dl', 'music_src.mp3'));
+    // loop the bed under the whole video with a fade at the end
+    sh('ffmpeg', ['-v', 'error', '-stream_loop', '-1', '-i', m0, '-t', ep.duration.toFixed(2), '-af', `afade=t=out:st=${Math.max(0, ep.duration - 1.5).toFixed(2)}:d=1.5`, '-ar', '44100', '-b:a', '128k', '-y', path.join(proj, 'assets', 'music.mp3')]);
+    ep.music = { src: 'assets/music.mp3', vol: (ep.music && ep.music.vol) || 0.16 };
+  } else delete ep.music;
+
+  // ---------- 3. build, check, render
+  const epOut = path.join(work, 'episode.json');
+  fs.writeFileSync(epOut, JSON.stringify(ep));
+  console.log(sh('node', [path.join(here, 'town', 'build.js'), epOut, proj]));
+  const hf = path.join(here, 'node_modules', '.bin', 'hyperframes');
+  let check = ''; try { check = sh(hf, ['check', proj, '--json']); } catch (e) { check = (e.stdout || '').toString(); }
+  fs.writeFileSync(path.join(here, 'check.json'), check);
+  execFileSync(hf, ['render', proj, '--output', outMp4, '--quality', ep.quality || 'looks', '--quiet'], { stdio: 'inherit' });
+  fs.writeFileSync(path.join(here, 'timing.json'), JSON.stringify({ duration: ep.duration }));
+  console.log('done', outMp4, ep.duration);
+})().catch((e) => { console.error(e); process.exit(1); });
