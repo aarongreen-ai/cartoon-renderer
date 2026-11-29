@@ -10,7 +10,8 @@ Follow this shape. It is what makes these videos work.
 2. **Quick proof (lines 2 to 3).** Two or three fast examples of the rule on other townsfolk. Make them funny and specific (the mailman, the mayor, the lunch lady, your neighbour).
 3. **Me (lines 3 to 5).** How the rule hits the narrator personally. Give them a problem with it: they are the exception, they are stuck at the bottom, they are about to lose something.
 4. **The try (lines 5 to 7).** The narrator does something about it. It fails or backfires in a funny way.
-5. **The turn (lines 7 to 9).** Something sincere happens, usually with another person, and the rule shows something true about it.
+5. **The turn (lines 7 to 9).** Something happens that flips the rule around and shows something true about it. Vary the kind of turn from story to story. Some options: the rule backfires on someone who gamed it; a rival turns out to need help; a parent, sibling or friend reveals a secret; the narrator discovers they misread the rule all along; the whole town gets it wrong together; the narrator gives up and that is what works; a pet or an object is the key. A lonely stranger on a bench is one option among many, use it rarely.
+   The ending lesson should also vary: not always "just show up" or "be kind". It can be funny, bittersweet, a little cheeky, or a twist that recasts the rule.
 6. **The closing line.** One short line that lands the point. Warm, a little wise, never preachy. It can echo the rule.
 
 Rules for the writing:
@@ -108,7 +109,7 @@ pop, ding, whoosh, heartbeat, door_creak, thunder, owl, music_box, lights_buzz, 
 - The rule is visible in at least three shots.
 - 8 to 11 lines, 85 to 115 words, no em dashes.
 
-PAST RULES (do not repeat or closely imitate):
+PAST STORIES (do not repeat or closely imitate the rule, the turn or the ending line):
 {{PAST_RULES}}
 
 {{EXTRA}}

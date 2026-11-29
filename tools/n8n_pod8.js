@@ -35,7 +35,7 @@ const s = $('Settings').first().json;
 const past = $('Get past stories').all().map(i => i.json).filter(r => r && r.rule);
 const prompt = String($input.first().json.data || '');
 if (prompt.length < 500) throw new Error('Writer prompt missing from GitHub');
-const rules = past.map(r => '- ' + r.rule).slice(-120).join('\\n') || '(none yet)';
+const rules = past.map(r => '- ' + r.rule + (r.title ? ' ("' + r.title + '")' : '')).slice(-120).join('\\n') || '(none yet)';
 const now = new Date(); const day = now.toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const system = prompt.replace('{{PAST_RULES}}', rules).replace('{{EXTRA}}', s.extra ? 'NOTE FROM THE OWNER: ' + s.extra : '');
 const user = 'Write today\\'s story. Today is ' + day + '. Story number ' + (past.length + 1) + '. Return only the JSON.';
@@ -113,7 +113,7 @@ return [{ json: { user: prof.username, platform: 'instagram', caption }, binary:
     code('Story record', `
 const p = $('Parse story').first().json; const r = $('Render finished?').first().json; const posted = $('Settings').first().json.post;
 let status = 'preview'; if (posted) { const u = $input.first().json || {}; status = u.error ? 'post failed: ' + String(u.error.message || u.error).slice(0, 120) : 'posted'; }
-return [{ json: { story_id: p.id, date: new Date().toISOString().slice(0, 10), rule: String(p.story.rule || p.story.narration[0].text).slice(0, 200), title: String(p.story.title || '').slice(0, 120), caption: String(p.story.caption || '').slice(0, 1500), tag: p.id, video_url: r.url, posted: String(!!posted && status === 'posted'), status } }];`),
+return [{ json: { story_id: p.id, date: new Date().toISOString().slice(0, 10), rule: (String(p.story.rule || p.story.narration[0].text).slice(0, 160) + ' | ending: ' + String(p.story.narration[p.story.narration.length - 1].text).slice(0, 140)), title: String(p.story.title || '').slice(0, 120), caption: String(p.story.caption || '').slice(0, 1500), tag: p.id, video_url: r.url, posted: String(!!posted && status === 'posted'), status } }];`),
     N('Save story', 'n8n-nodes-base.dataTable', 1.1, { operation: 'insert', dataTableId: TABLE, columns: { mappingMode: 'autoMapInputData', value: {}, matchingColumns: [], schema: [], attemptToConvertTypes: false, convertFieldsToString: false }, options: {} }),
   ];
   // layout left to right
