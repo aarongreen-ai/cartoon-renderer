@@ -95,14 +95,14 @@ export function makeAvatar(p) {
   const hairM = plastic(p.hairColor, { roughness: 0.6, side: THREE.DoubleSide });
   const H = (geo, x, y, z, rx, ry, rz, sx, sy, sz) => { const o = mesh(geo, hairM); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0); if (sx) o.scale.set(sx, sy, sz); head.add(o); return o; };
   if (p.hair !== 'bald' && p.hat !== 'top') {
-    H(new THREE.SphereGeometry(0.71, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 0.24, -0.05, 0, 0, 0, 1, 0.84, 1);
-    H(rbox(1.22, 0.6, 0.5, 0.2), 0, 0.14, -0.5);
-    if (p.hair === 'spiky') for (let i = 0; i < 6; i++) { const a = (i / 5 - 0.5) * 2.0; H(new THREE.ConeGeometry(0.22, 0.6, 6), Math.sin(a) * 0.45, 0.62, Math.cos(a) * 0.2 - 0.05, -0.4 + Math.cos(a) * 0.25, 0, -a * 0.55); }
-    if (p.hair === 'swoop') H(rbox(1.3, 0.34, 0.6, 0.16), 0.08, 0.5, 0.28, 0.25, 0, -0.18);
-    if (p.hair === 'curly') for (let i = 0; i < 9; i++) { const a = (i / 8) * Math.PI * 2; H(new THREE.SphereGeometry(0.3, 12, 10), Math.sin(a) * 0.55, 0.42 + Math.cos(a * 2) * 0.06, Math.cos(a) * 0.5 - 0.05); }
-    if (p.hair === 'long') { H(rbox(1.42, 1.5, 0.4, 0.18), 0, -0.3, -0.42); [-1, 1].forEach((s) => H(rbox(0.3, 1.3, 0.6, 0.12), s * 0.66, -0.2, -0.05)); }
-    if (p.hair === 'bun') H(new THREE.SphereGeometry(0.34, 18, 14), 0, 0.78, -0.25);
-    H(new THREE.CylinderGeometry(0.6, 0.69, 0.42, 40, 1, true, -Math.PI * 0.55, Math.PI * 1.1), 0, 0.51, 0); // even hairline across the forehead
+    // one smooth piece: a sphere cap tilted back, so the hairline sits on the forehead and the back covers the nape
+    const cap = H(new THREE.SphereGeometry(0.75, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.6), 0, 0.12, -0.02, -0.42, 0, 0);
+    if (p.hair === 'spiky') for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.2; H(new THREE.ConeGeometry(0.2, 0.55, 6), Math.sin(a) * 0.5, 0.74 - Math.abs(a) * 0.08, Math.cos(a) * 0.12 - 0.05, -0.45 + Math.cos(a) * 0.15, 0, -a * 0.5); }
+    if (p.hair === 'swoop') { const sw = H(new THREE.SphereGeometry(0.5, 24, 14), 0.18, 0.6, 0.32, 0, 0, -0.35); sw.scale.set(1.25, 0.5, 0.75); }
+    if (p.hair === 'curly') for (let i = 0; i < 11; i++) { const a = (i / 11) * Math.PI * 2; H(new THREE.SphereGeometry(0.28, 12, 10), Math.sin(a) * 0.6, 0.5 + Math.cos(a * 3) * 0.05 + (Math.cos(a) > 0.3 ? 0.08 : -0.08), Math.cos(a) * 0.55 - 0.1); }
+    if (p.hair === 'long') { H(rbox(1.36, 1.55, 0.36, 0.16), 0, -0.25, -0.48); [-1, 1].forEach((s) => H(rbox(0.26, 1.2, 0.7, 0.12), s * 0.69, -0.2, -0.12)); }
+    if (p.hair === 'bun') H(new THREE.SphereGeometry(0.34, 18, 14), 0, 0.7, -0.5);
+    if (p.hair === 'short') { const t = H(new THREE.SphereGeometry(0.5, 20, 12), 0, 0.62, 0.18); t.scale.set(1.2, 0.36, 0.8); }
   }
   if (p.hat) {
     const hatM = plastic(p.hatColor || '#d33');

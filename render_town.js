@@ -129,6 +129,7 @@ function wordsFromAlignment(lines, al) {
   const epOut = path.join(work, 'episode.json');
   fs.writeFileSync(epOut, JSON.stringify(ep));
   console.log(sh('node', [path.join(here, 'town', 'build.js'), epOut, proj]));
+  if (process.argv.includes('--build-only')) { console.log('built', proj, ep.duration); return; }
   const hf = path.join(here, 'node_modules', '.bin', 'hyperframes');
   let check = ''; try { check = sh(hf, ['check', proj, '--json']); } catch (e) { check = (e.stdout || '').toString(); }
   fs.writeFileSync(path.join(here, 'check.json'), check);

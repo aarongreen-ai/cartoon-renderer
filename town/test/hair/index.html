@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0}#root{position:relative;width:720px;height:1280px}</style>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/"}}</script></head><body>
+<div id="root" data-composition-id="root" data-width="720" data-height="1280" data-start="0" data-duration="2" data-no-timeline><canvas id="c" width="720" height="1280"></canvas></div>
+<script type="module">
+import * as THREE from 'three'; import { makeStage, lightRig } from './lib/world.js'; import { makeAvatar, poseAvatar } from './lib/avatar.js';
+const st = makeStage(document.getElementById('c'), 720, 1280); const rig = lightRig(st);
+const hs = ['spiky','short','long','bun','curly','swoop']; const av = hs.map((h,i)=>{ const a = makeAvatar({hair:h, hairColor:['#5a3620','#2a1a12','#e0b55f','#dcdcdc','#1b1210','#6b3e26'][i], shirt:'#3a86ff', seed:i}); a.position.set((i%3-1)*2.4, 0, -Math.floor(i/3)*0 ); a.userData.row=Math.floor(i/3); st.scene.add(a); return a; });
+function renderAt(t){ rig.set('day',[0,0,0],st.camera.position); av.forEach((a,i)=>{ a.position.y = a.userData.row ? 0 : 0; a.position.set((i%3-1)*2.3, a.userData.row? -6.2:0, 0); a.rotation.y = t>1 ? 2.6 : 0.35; poseAvatar(a,{expr:'happy'},t); });
+ st.camera.position.set(0,2.5,14); st.camera.fov=40; st.camera.updateProjectionMatrix(); st.camera.lookAt(0,1.3,0); st.composer.render(); }
+window.addEventListener('hf-seek', e=>renderAt(e.detail.time)); renderAt(0);
+</script></body></html>

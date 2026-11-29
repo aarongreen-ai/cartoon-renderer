@@ -52,13 +52,25 @@ export function makeRain(spec) {
   return g;
 }
 
+let _halo = null;
+function haloTex() { if (_halo) return _halo; const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); _halo = new THREE.CanvasTexture(c); return _halo; }
 // rule effects on an avatar: { float: height, scale: 0.3..3, glow: color, label: text }
 export function applyEffects(a, fx, t) {
   const u = a.userData;
   const s0 = u.p.scale || 1;
   a.scale.setScalar(s0 * (fx.scale || 1));
   u.body.position.y += (fx.float || 0) + (fx.float ? Math.sin(t * 2 + (u.p.seed || 0)) * 0.25 : 0);
-  if (fx.glow) { if (!u.glow) { u.glow = new THREE.PointLight(fx.glow, 6, 8, 2); u.glow.position.y = 3; a.add(u.glow); } u.glow.color.set(fx.glow); u.glow.intensity = 5 + Math.sin(t * 6) * 1.5; } else if (u.glow) u.glow.intensity = 0;
+  if (fx.glow) {
+    if (!u.glowSet) { // remember materials once, add a soft halo and a light in front
+      u.glowSet = []; a.traverse((o) => { if (o.isMesh && o.material && o.material.emissive) [].concat(o.material).forEach((m) => { if (!m.userData.e0) { m.userData.e0 = m.emissive.clone(); m.userData.i0 = m.emissiveIntensity; } u.glowSet.push(m); }); });
+      u.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); u.halo.scale.set(7.5, 9, 1); u.halo.position.set(0, 2.9, -0.6); u.halo.renderOrder = -1; a.add(u.halo);
+      u.glow = new THREE.PointLight('#ffffff', 0, 12, 1.6); u.glow.position.set(0, 3.6, 2.4); a.add(u.glow);
+    }
+    const k = 0.85 + Math.sin(t * 5 + (u.p.seed || 0)) * 0.15;
+    u.glowSet.forEach((m) => { m.emissive.set(fx.glow); m.emissiveIntensity = 0.1 * k; });
+    u.halo.material.color.set(fx.glow); u.halo.material.opacity = 0.5 * k; u.halo.visible = true;
+    u.glow.color.set(fx.glow); u.glow.intensity = 9 * k;
+  } else if (u.glowSet) { u.glowSet.forEach((m) => { m.emissive.copy(m.userData.e0); m.emissiveIntensity = m.userData.i0; }); u.halo.visible = false; u.glow.intensity = 0; }
   if (fx.label) { if (!u.label || u.labelText !== fx.label) { if (u.label) a.remove(u.label); u.label = makeLabel(fx.label, fx.labelColor); u.labelText = fx.label; a.add(u.label); } u.label.position.set(0, 6.3 + (fx.float || 0), 0); u.label.visible = true; } else if (u.label) u.label.visible = false;
 }
 

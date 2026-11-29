@@ -233,6 +233,7 @@ function renderAt(t) {
     pst.holdObj = holdObj(id, st.hold);
     poseAvatar(c.a, pst, t);
     applyEffects(c.a, st.fxNow, t);
+    if (c.a.userData.label && /^close/.test(String(cam.shot.cam))) c.a.userData.label.visible = false; // labels sit above the frame in close-ups
   }
   for (const k in props) { const p = props[k]; const home = SO(p.set).g; if (!p.o.parent) { home.add(p.o); const at = p.spec.at || [0, 0, 0]; p.o.position.set(at[0], at[1] || 0, at[2] || 0); } const held = p.o.parent !== home; if (held || p.handOnly) { p.o.visible = held; continue; } p.o.visible = t >= p.t0 && t < p.t1; if (p.spec.spin) p.o.rotation.y = t * p.spec.spin; if (p.spec.bob) p.o.position.y = (p.spec.at[1] || 0) + Math.sin(t * 2) * 0.3; if (p.spec.pop_in && t >= p.t0) p.o.scale.setScalar(p.base * (1 + 0.25 * Math.max(0, 1 - (t - p.t0) / 0.25)) * ease((t - p.t0) / 0.18)); }
   rains.forEach((r) => { r.g.visible = t >= r.t0 && t < r.t1; if (r.g.visible) r.g.userData.update(t - r.t0); });
