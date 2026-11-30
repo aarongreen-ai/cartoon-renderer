@@ -30,8 +30,8 @@ async function dl(src, file) {
 }
 
 // ---------- 0. keep the writer's directions inside what the engine knows
-const SET_TYPES = ['street', 'fair', 'housefront', 'home', 'kitchen', 'bedroom', 'school', 'store', 'park', 'void'];
-const LOOKS = ['day', 'morning', 'sunset', 'night', 'indoor', 'indoor_night', 'gloom'];
+const SET_TYPES = ['street', 'fair', 'housefront', 'home', 'kitchen', 'bedroom', 'school', 'store', 'park', 'void', 'downtown', 'pool', 'beach', 'cave', 'tunnel', 'bus', 'car', 'diner', 'gym', 'office', 'restroom', 'hospital', 'farm', 'campsite', 'rooftop', 'theater', 'club', 'courtroom', 'gasstation', 'snowtown', 'deserttown', 'beachtown'];
+const LOOKS = ['day', 'morning', 'sunset', 'night', 'indoor', 'indoor_night', 'gloom', 'cave', 'tunnel', 'club', 'snow', 'desert'];
 const CAMS = ['wide', 'medium', 'close', 'two', 'low', 'high', 'over', 'aerial', 'establish', 'prop'];
 const MOVES = ['push', 'pull', 'zoom', 'orbit', 'rise', 'pan', 'drift', 'none'];
 const SHAPES = ['box', 'sphere', 'cyl', 'hex', 'cone', 'torus', 'dome'];
@@ -45,7 +45,7 @@ function sanitize(ep) {
   const nL = (ep.narration || []).length;
   ep.narration = (ep.narration || []).filter((l) => l && l.text).slice(0, 24).map((l) => ({ text: String(l.text).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(), speaker: l.speaker || null })).filter((l) => l.text);
   const fixA = (a) => { if (a === 'start' || a === 'end') return a; if (!a || typeof a !== 'object') return 'start'; if (a.line != null) a.line = Math.max(0, Math.min(nL - 1, a.line | 0)); return a; };
-  ep.sets = (ep.sets || []).filter((s) => s && s.id).slice(0, 4).map((s) => ({ id: String(s.id), type: SET_TYPES.includes(s.type) ? s.type : 'street', look: LOOKS.includes(s.look) ? s.look : (/home|kitchen|bedroom|school|store/.test(s.type) ? 'indoor' : 'day'), opts: Object.fromEntries(Object.entries(s.opts || {}).filter(([k, v]) => ['wall', 'roof', 'accent', 'board', 'sign', 'floor'].includes(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 40)])) }));
+  ep.sets = (ep.sets || []).filter((s) => s && s.id).slice(0, 4).map((s) => ({ id: String(s.id), type: SET_TYPES.includes(s.type) ? s.type : 'street', look: LOOKS.includes(s.look) ? s.look : undefined, opts: Object.fromEntries(Object.entries(s.opts || {}).filter(([k, v]) => ['wall', 'roof', 'accent', 'board', 'sign', 'floor', 'color', 'seats', 'tent'].includes(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 40)]).concat(Array.isArray((s.opts || {}).signs) ? [['signs', s.opts.signs.slice(0, 14).map((x) => String(x).slice(0, 14))]] : [])) }));
   if (!ep.sets.length) ep.sets = [{ id: 'street', type: 'street', look: 'day' }];
   const setIds = ep.sets.map((s) => s.id), okSet = (s) => (setIds.includes(s) ? s : setIds[0]);
   const av = (a) => { a = a || {}; const o = {}; ['skin', 'shirt', 'pants', 'shoes', 'hairColor', 'hatColor', 'printColor'].forEach((k) => { if (isCol(a[k])) o[k] = a[k]; }); if (HAIRS.includes(a.hair)) o.hair = a.hair; if (HATS.includes(a.hat)) o.hat = a.hat; if (a.glasses) o.glasses = true; if (a.sleeves === 'long') o.sleeves = 'long'; if (typeof a.print === 'string' && /^(star|stripe|stripes|bolt|heart|overalls|tie|text:.{1,6})$/.test(a.print)) o.print = a.print; o.scale = num(a.scale, 0.9, 1.3, 1); return o; }; // everyone is an adult

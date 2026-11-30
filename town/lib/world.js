@@ -188,6 +188,11 @@ export const LOOKS = {
   night: { sky: ['#070b26', '#24306a'], fog: '#1a2250', hemiSky: '#6a7bd8', hemiGround: '#1b1630', hemi: 0.55, sun: '#9fb4ff', sunI: 0.7, sunDir: [-30, 60, 20], exposure: 1.15, bloom: 0.9, fill: 1.0, fillColor: '#ffcf8a', stars: true },
   indoor: { sky: ['#f6efe4', '#f6efe4'], fog: '#f6efe4', hemiSky: '#fff6e8', hemiGround: '#a88a6a', hemi: 1.35, sun: '#fff1da', sunI: 1.6, sunDir: [20, 50, 40], exposure: 1.05, bloom: 0.3, fill: 0.8, fillColor: '#fff2dc' },
   indoor_night: { sky: ['#1a1830', '#1a1830'], fog: '#1a1830', hemiSky: '#ffd9a8', hemiGround: '#3a2a3a', hemi: 0.75, sun: '#ffc98a', sunI: 0.9, sunDir: [10, 40, 30], exposure: 1.1, bloom: 0.7, fill: 1.4, fillColor: '#ffc27a' },
+  cave: { sky: ['#0e0c12', '#1a1620'], fog: '#15121a', hemiSky: '#8a7aa8', hemiGround: '#2a2230', hemi: 0.55, sun: '#ffb37a', sunI: 0.5, sunDir: [10, 40, 20], exposure: 1.2, bloom: 0.9, fill: 1.2, fillColor: '#ff9a4a' },
+  tunnel: { sky: ['#20232a', '#2a2e36'], fog: '#2a2e36', hemiSky: '#fff2d8', hemiGround: '#4a4a4a', hemi: 0.95, sun: '#fff2d8', sunI: 0.8, sunDir: [0, 50, 20], exposure: 1.1, bloom: 0.6, fill: 0.9, fillColor: '#fff2d0' },
+  club: { sky: ['#0a0618', '#140a28'], fog: '#140a28', hemiSky: '#b07aff', hemiGround: '#200a30', hemi: 0.6, sun: '#ff7ad6', sunI: 0.6, sunDir: [10, 40, 30], exposure: 1.15, bloom: 1.0, fill: 1.0, fillColor: '#7a3aff' },
+  snow: { sky: ['#9fc4e8', '#eef4fa'], fog: '#eef4fa', hemiSky: '#ffffff', hemiGround: '#c8d4e0', hemi: 1.4, sun: '#fff8ee', sunI: 2.2, sunDir: [40, 50, 30], exposure: 1.0, bloom: 0.35, fill: 0 },
+  desert: { sky: ['#5aa8f0', '#fbe8c0'], fog: '#fbe8c0', hemiSky: '#fff0d0', hemiGround: '#c8a060', hemi: 1.2, sun: '#fff0c8', sunI: 3.0, sunDir: [30, 75, 20], exposure: 1.05, bloom: 0.4, fill: 0 },
   gloom: { sky: ['#5d6675', '#9aa3ae'], fog: '#9aa3ae', hemiSky: '#c8d0da', hemiGround: '#5a5a5a', hemi: 1.0, sun: '#dfe6ee', sunI: 1.1, sunDir: [20, 70, 20], exposure: 1.0, bloom: 0.2, fill: 0 },
 };
 export function lightRig(stage) {

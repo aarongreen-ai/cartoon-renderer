@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { rng, townHall, voxelClouds } from './world.js';
 import { buildProp, PROPS } from './props.js';
 import * as D from './detail.js';
+import { moreSets } from './sets2.js';
 const { M, TM, T, put, G } = D;
 
 const P = (g, name, x, y, z, ry, s, opts) => { const spec = typeof name === 'string' ? PROPS[name] : name; if (!spec) return null; const o = buildProp(typeof spec === 'function' ? spec(opts || {}) : spec); o.position.set(x, y, z); o.rotation.y = ry || 0; if (s) o.scale.multiplyScalar(s); g.add(o); return o; };
@@ -157,7 +158,7 @@ export const SETS = {
   },
   void(g, o) { put(g, G.box(400, 0.1, 400), M(o.floor || '#e9e2d2', { roughness: 1 }), 0, -0.05, -50, 0, 0, 0, false); return { stage: [0, 0, 0], plain: true }; },
 };
-SETS.office = SETS.school;
+Object.assign(SETS, moreSets({ room, ground, streetLamp, lot, P, street: SETS.street }));
 
 // an open-front room: textured floor, wallpapered walls with wainscot, trim, windows with curtains
 function room(g, o) {
@@ -175,4 +176,4 @@ function room(g, o) {
   if (!o.noWindows) [-10, 10].forEach((x) => { const night = !!o.night; put(g, G.box(6.4, 6.4, 0.3), trim, x, 8.6, -o.d + 0.45, 0, 0, 0, false); put(g, G.box(5.6, 5.6, 0.2), M(night ? '#1c2a5c' : '#9ad7ff', { emissive: night ? '#0a1030' : '#cfeeff', emissiveIntensity: night ? 0.3 : 0.8 }), x, 8.6, -o.d + 0.55, 0, 0, 0, false); put(g, G.box(0.2, 5.6, 0.3), trim, x, 8.6, -o.d + 0.65, 0, 0, 0, false); put(g, G.box(5.6, 0.2, 0.3), trim, x, 8.6, -o.d + 0.65, 0, 0, 0, false); put(g, G.box(6.8, 0.3, 0.8), trim, x, 5.3, -o.d + 0.7, 0, 0, 0, false); D.curtains(g, x, 8.8, -o.d + 0.4, 5.6, 6.6, o.curtain || ['#d86a5a', '#5a7fc4', '#e7b04a'][Math.abs(x) % 3]); });
   return o;
 }
-export const SET_NAMES = Object.keys(SETS);
+export const SET_NAMES = Object.keys(SETS).filter((k) => !k.startsWith('_'));

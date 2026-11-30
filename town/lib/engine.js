@@ -43,9 +43,10 @@ function T(a, dflt) {
 const setObjs = {};
 (EP.sets || [{ id: 'main', type: 'street' }]).forEach((s, i) => {
   const g = new THREE.Group(); g.position.set(i * 3000, 0, 0); scene.add(g);
-  const look = s.look || EP.look || 'day';
+  const look0 = s.look || EP.look || null;
   const builder = SETS[s.type] || SETS.street;
-  const info = builder(g, Object.assign({ seed: 11 + i * 7, night: /night/.test(look) }, s.opts || {})) || {};
+  const info = builder(g, Object.assign({ seed: 11 + i * 7, night: /night/.test(look0 || ''), look: look0 || '' }, s.opts || {})) || {};
+  const look = look0 || info.defaultLook || (info.interior ? 'indoor' : 'day');
   if (!info.interior && !info.plain) { const deco = new THREE.Group(); g.add(deco); voxelClouds(deco, 4 + i, 16); hills(deco); }
   const obstacles = collectObstacles(g); // footprints people can't stand inside (houses, walls, furniture)
   bake(g); // merge static meshes per material
@@ -57,7 +58,7 @@ const firstSet = Object.keys(setObjs)[0];
 function collectObstacles(g) {
   g.updateMatrixWorld(true); const bx = new THREE.Box3(), list = [], grid = new Map(), C = 8, o = g.position;
   g.traverse((m) => {
-    if (!m.isMesh || (m.material && m.material.transparent)) return;
+    if (!m.isMesh || (m.material && m.material.transparent) || m.userData.walkable) return;
     bx.setFromObject(m); const h = bx.max.y - bx.min.y, w = bx.max.x - bx.min.x, d = bx.max.z - bx.min.z;
     if (h < 1.0 || bx.min.y > 1.6 || w * d > 2500 || (w < 0.25 && d < 0.25)) return;
     const r = { x0: bx.min.x - o.x, x1: bx.max.x - o.x, z0: bx.min.z - o.z, z1: bx.max.z - o.z }; list.push(r);
@@ -82,6 +83,7 @@ function resolvePos(setId, x, z, rad) {
   }
   return [x, z];
 }
+function zoneY(so, x, z) { const i = so.info; let y = 0; (i.wade || []).forEach((w) => { if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) y = -w.depth; }); const sy = i.standY; if (sy && x > sy.x0 && x < sy.x1 && z > sy.z0 && z < sy.z1) y = sy.y; return y; }
 const NO_COLLIDE = ['sit', 'sitdesk', 'sleep', 'lie', 'kneel', 'beg'];
 function placed(c, st) { if (NO_COLLIDE.includes(st.pose) || (st.fxNow && st.fxNow.float > 2)) return st.pos; const sc = (c.a.userData.p.scale || 1) * ((st.fxNow && st.fxNow.scale) || 1); return resolvePos(st.set, st.pos[0], st.pos[1], 1.05 * Math.min(sc, 2.5)); }
 const SO = (id) => setObjs[id] || setObjs[firstSet];
@@ -309,7 +311,7 @@ function renderAt(t) {
     if (c.a.parent !== s.g) s.g.add(c.a);
     c.a.visible = !st.hidden && s === so;
     if (!c.a.visible) continue;
-    { const q = placed(c, st); c.a.position.set(q[0], 0, q[1]); }
+    { const q = placed(c, st); c.a.position.set(q[0], zoneY(s, q[0], q[1]), q[1]); }
     const wp = c.a.getWorldPosition(new THREE.Vector3());
     c.a.rotation.set(0, smoothYaw(id, st, wp, cam.pos, t) + (c.turn || 0), 0);
     const tk = talking(id, t);

@@ -73,16 +73,26 @@ Never write times in seconds. Everything is pinned to the narration, so the film
 The ground is x (left/right, -14 to 14) and z (back/forward, -30 to 10; the camera usually sits at positive z looking toward negative z). A person is about 5 units tall and 2 wide. Stand people 3 to 5 apart. Every set's stage is around x 0, z -2 to -8. y is height (props only).
 
 ### SET types
-Use 3 or 4 sets per story and move between them; a new place every few lines keeps the video moving. The same type can appear twice with different looks or opts (e.g. the street by day and the street at night).
+Use 3 or 4 sets per story and move between them; a new place every few lines keeps the video moving. The same type can appear twice with different looks or opts (e.g. the street by day and the street at night). Choose places that fit the premise and surprise a little (a courtroom, the inside of a bus, a cave) rather than defaulting to the street and the living room every time.
 - `street`: main street, houses both sides, town hall at the far end (z -150). Good for the opening aerial and crowds. Road x -8..8, sidewalks to x 14.
 - `fair`: the street with bunting, stalls, balloons and a ferris wheel.
 - `housefront`: one house with lawn, porch (door at z -13), mailbox, fence, sidewalk at z 4.
 - `home` (living room: sofa at z -16, TV at x -11), `kitchen` (fridge x 13, table z -7), `bedroom` (bed x -6 z -14, desk x 9), `school` (an adult night-class or office-training room; `opts.board` text shows on the chalkboard; desk x -9 z -15; rows of desks), `store` (`opts.sign` text above, shelves, counter at z -9).
 - `park`: grass, pond, path, benches, slide, swing, trees.
 - `void`: plain floor, for symbolic moments.
-Interiors face the camera with the front wall removed. Keep people inside x -12..12.
 
-LOOK: `day`, `morning`, `sunset`, `night`, `indoor`, `indoor_night`, `gloom`. A shot can override the set's look.
+More places (pick whichever the story needs; each already comes dressed, so you only place people and story props):
+- Towns: `downtown` (busy town centre, shops both sides, taxis, bus stop, plaza; `opts.signs` is a list of shop names, e.g. ["PAWN SHOP", "TACOS"]), `snowtown`, `deserttown`, `beachtown` (the main street dressed for snow, desert or palm trees).
+- Water: `pool` (sunken pool x -11..11, z -29..-3, diving board at the back, loungers, lifeguard chair at x 16; anyone standing in the pool is shown waist-deep), `beach` (sand at the front, sea from z -30 back where people stand waist-deep, umbrellas, lifeguard tower x -24, pier x 30).
+- Underground: `cave` (dark rock, crystals, torches, small pool x 8 z -22, a treasure chest x -6 z -18), `tunnel` (tiled subway tunnel with rails down the middle; `opts.sign` names the station).
+- Vehicles: `bus` (inside a city bus: seats along both sides at x -6 and 6, poles, people stand in the aisle x -2..2, z -36..2; `opts.sign` is the route), `car` (inside a car, seen through the windshield: driver at [-4, 0.4], passenger at [4, 0.4], back seat at [-4.5, -8.6], [0, -8.6], [4.5, -8.6]; everyone in the car uses pose `sit`; `opts.color` paints it).
+- Shops and work: `diner` (counter with stools along z -11, booths at x -14 and 14; `opts.sign`), `gym` (treadmills at the back, bench press x 8 z -8, weight rack, mirror wall; `opts.sign`), `office` (cubicles with desks and chairs, water cooler x 14, copier x -14), `gasstation` (pumps at x -7 and 7 z -12 under a canopy, a parked car, the shop at z -30; `opts.sign`), `store` (above).
+- Rooms: `restroom` (four stalls at the back, sinks and mirror on the right), `hospital` (two beds at x -8 and 8 z -15 with heart monitors, a curtain between), `courtroom` (judge's bench at z -21, witness stand x 12, two lawyer tables at x -9 and 9, a railing at z -2 with the audience in front).
+- Outdoors: `farm` (barn, silo, cows, pigs, chickens, hay bales, a tractor at x -24, crops on the right), `campsite` (tent x -10 z -16, campfire x 2 z -10 with log seats, pine forest behind, picnic table, pond; looks best at `night` or `sunset`), `rooftop` (city rooftop with string lights, a water tower, AC units, skyline behind).
+- Night out: `theater` (raised stage z -26..-12 with red curtains and a mic stand; people placed on the stage stand on top of it; audience seats z 6..15 face it), `club` (glowing dance floor x -10..10 z -16..-2, DJ booth z -20, disco ball, bar on the left).
+Interiors face the camera with the front wall removed. Keep people inside x -12..12 (bus and car: inside the positions above).
+
+LOOK: `day`, `morning`, `sunset`, `night`, `indoor`, `indoor_night`, `gloom`, plus `cave`, `tunnel`, `club`, `snow`, `desert` (the cave, tunnel, club, snowtown and deserttown use theirs automatically). A shot can override the set's look.
 
 ### AVATAR
 `{"skin": "#hex", "shirt": "#hex", "print": "star|stripe|stripes|bolt|heart|overalls|tie|text:ABC", "printColor": "#hex", "sleeves": "long", "pants": "#hex", "shoes": "#hex", "hair": "spiky|short|long|bun|bald|curly|swoop", "hairColor": "#hex", "hat": "cap|beanie|party|top", "hatColor": "#hex", "glasses": true, "scale": 0.9 to 1.2}`
