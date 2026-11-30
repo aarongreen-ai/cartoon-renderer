@@ -1,10 +1,10 @@
 // Town story engine: window.EP (episode spec + word timings) -> renderAt(t). Everything is a pure function of t.
 // Times come only from word anchors resolved against the narration timings, so a re-recorded voice re-times the film.
 import * as THREE from 'three';
-import { makeStage, lightRig, voxelClouds, hills, LOOKS } from './world.js';
-import { makeAvatar, poseAvatar, POSES, EXPRS, setOutfit, setWear } from './avatar.js';
+import { makeStage, lightRig, voxelClouds, hills, LOOKS, rng } from './world.js';
+import { makeAvatar, makeMonster, poseAvatar, POSES, EXPRS, setOutfit, setWear } from './avatar.js';
 import { buildProp, applyEffects, makeRain, PROPS } from './props.js';
-import { SETS } from './sets.js';
+import { SETS, decayDress } from './sets.js';
 import { bake } from './detail.js';
 
 const EP = window.EP;
@@ -46,6 +46,7 @@ const setObjs = {};
   const look0 = s.look || EP.look || null;
   const builder = SETS[s.type] || SETS.street;
   const info = builder(g, Object.assign({ seed: 11 + i * 7, night: /night/.test(look0 || ''), look: look0 || '' }, s.opts || {})) || {};
+  if (s.opts && s.opts.decay) { const u0 = info.update, u1 = decayDress(g, info, s.opts, !!info.interior); info.update = u0 ? (t) => { u0(t); u1(t); } : u1; }
   const look = look0 || info.defaultLook || (info.interior ? 'indoor' : 'day');
   if (!info.interior && !info.plain) {
     const deco = new THREE.Group(); g.add(deco); voxelClouds(deco, 4 + i, 16); hills(deco);
@@ -95,7 +96,7 @@ const SO = (id) => setObjs[id] || setObjs[firstSet];
 // ---------- cast
 const cast = {};
 (EP.cast || []).forEach((c, i) => {
-  const a = makeAvatar(Object.assign({ seed: i * 1.7 + 0.3 }, c.avatar || {}));
+  const a = c.monster ? makeMonster(c.monster.kind, { color: c.monster.color, size: c.monster.size, seed: i * 1.7 + 0.3 }) : makeAvatar(Object.assign({ seed: i * 1.7 + 0.3 }, c.avatar || {}));
   const s = SO(c.set); s.g.add(a);
   cast[c.id] = { id: c.id, a, spec: c, set: c.set || firstSet, home: [(c.at || [0, 0])[0], (c.at || [0, 0])[1]] };
 });
@@ -196,6 +197,7 @@ function framing(shot, t) {
   else if (kind === 'aerial') { const a = s.info.aerial || { from: [0, 55, 45], to: [0, 0, -20] }; from = V(a.from).add(o); to = V(a.to).add(o); fov = 50; }
   else if (kind === 'establish') { from = new THREE.Vector3(o.x + side * 10, 9, o.z + 34); to = new THREE.Vector3(o.x, 5, o.z - 18); fov = 52; }
   else if (kind === 'close') { const d = 8.6 * hMax / 5.3; from = center.clone().add(new THREE.Vector3(side * d * 0.18, hMax * 0.08, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.2, 0)); fov = 38; }
+  else if (kind === 'scare') { const d = 3.9 * hMax / 5.3; from = center.clone().add(new THREE.Vector3(side * d * 0.06, hMax * 0.3, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.33, 0)); fov = 46; }
   else if (kind === 'medium') { const d = 17 * hMax / 5.3 + spread * 0.9; from = center.clone().add(new THREE.Vector3(side * d * 0.22, hMax * 0.05, d)); to = center.clone().add(new THREE.Vector3(0, -hMax * 0.06, 0)); fov = 38; }
   else if (kind === 'two') { const d = 15 + spread * 1.25; from = center.clone().add(new THREE.Vector3(side * d * 0.25, 0.6, d)); to = center.clone().add(new THREE.Vector3(0, -0.5, 0)); fov = 40; }
   else if (kind === 'low') { const d = 11 * hMax / 5.3 + spread; from = center.clone().add(new THREE.Vector3(side * 1.5, -hMax * 0.5, d)); to = center.clone().add(new THREE.Vector3(0, hMax * 0.12, 0)); fov = 48; }
@@ -207,12 +209,12 @@ function framing(shot, t) {
   else if (kind === 'prop') { const pr = props[arg]; let pp = center, sz = 3; if (pr) { const bx = new THREE.Box3().setFromObject(pr.o); pp = bx.getCenter(new THREE.Vector3()); const v = bx.getSize(new THREE.Vector3()); sz = Math.max(v.x, v.y, v.z, 1.5); } const d = Math.max(7, sz * 3.4); from = pp.clone().add(new THREE.Vector3(side * d * 0.15, d * 0.12, d)); to = pp.clone(); fov = 36; }
   else { const d = 16 + spread * 0.9; from = center.clone().add(new THREE.Vector3(side * d * 0.25, 1.6, d)); to = center.clone().add(new THREE.Vector3(0, -0.4, 0)); fov = 46; }
   // single-person shots: if they are turned toward someone or something, swing the camera round to see their face
-  if (['close', 'medium', 'low'].includes(kind) && ids.length === 1 && !(shot.from && shot.to)) {
+  if (['close', 'medium', 'low', 'scare'].includes(kind) && ids.length === 1 && !(shot.from && shot.to)) {
     const a = faceDirOf(ids[0], t);
     if (a != null) { const off = from.clone().sub(to); const r = Math.hypot(off.x, off.z); const ang = a + side * 0.45; from = to.clone().add(new THREE.Vector3(Math.sin(ang) * r, off.y, Math.cos(ang) * r)); }
   }
   // single-person shots: if someone else stands between the camera and the subject, swing round until the view is clear (chosen once per shot)
-  if (['close', 'medium', 'low', 'high'].includes(kind) && ids.length === 1 && !(shot.from && shot.to)) {
+  if (['close', 'medium', 'low', 'high', 'scare'].includes(kind) && ids.length === 1 && !(shot.from && shot.to)) {
     if (shot.swing === undefined) {
       shot.swing = 0; const t0 = shot.t0 + 0.02; const me = worldPos(ids[0], t0).p;
       const others = castIds.filter((k) => k !== ids[0] && stateOf(k, t0).set === (shot.set || firstSet) && !stateOf(k, t0).hidden).map((k) => worldPos(k, t0).p);
@@ -244,7 +246,10 @@ function camAt(t) {
   else if (mv === 'orbit') off.applyAxisAngle(new THREE.Vector3(0, 1, 0), lerp(-0.25, 0.25, e));
   else if (mv === 'rise') { off.y += lerp(-2, 6, e); }
   else if (mv === 'drift') off.multiplyScalar(lerp(1.08, 0.9, e));
+  const isScare = String(s.cam || '').startsWith('scare');
+  if (isScare) off.multiplyScalar(lerp(2.4, 0.85, ease(clamp(u * (s.t1 - s.t0) / 0.35, 0, 1))));
   let pos = to.clone().add(off);
+  if (isScare && t - s.t0 < 0.8) { const k = 0.35 * (1 - (t - s.t0) / 0.8); pos.x += Math.sin(t * 73) * k; pos.y += Math.sin(t * 59) * k; to.x += Math.sin(t * 41) * k * 0.5; }
   if (mv === 'pan') { const sv = new THREE.Vector3(off.z, 0, -off.x).normalize().multiplyScalar(lerp(-3, 3, e)); pos.add(sv); to.add(sv); }
   if (s.fx === 'shake' || (s.shake_at && Math.abs(t - T(s.shake_at)) < 0.5)) { const k = 0.25; pos.x += Math.sin(t * 61) * k; pos.y += Math.sin(t * 47) * k; }
   // gentle handheld drift
@@ -310,6 +315,7 @@ function renderAt(t) {
   for (const k in setObjs) setObjs[k].g.visible = setObjs[k] === so;
   const look = cam.shot.look || so.look;
   rig.set(look, [so.origin.x + (cam.to.x - so.origin.x) * 0.6, 0, cam.to.z], cam.pos);
+  horrorFx(t, cam, so);
   camera.position.copy(cam.pos); camera.fov = cam.fov; camera.updateProjectionMatrix(); camera.lookAt(cam.to);
   for (const id of castIds) {
     const c = cast[id]; const st = stateOf(id, t); const s = SO(st.set);
@@ -339,6 +345,32 @@ function renderAt(t) {
   caption(t);
   let fl = 0, fc = '#fff'; FLASHES.forEach((f) => { const d = t - f.t; if (d >= 0 && d < 0.35) { fl = Math.max(fl, 1 - d / 0.35); fc = f.color; } });
   if (flashEl) { flashEl.style.opacity = fl.toFixed(3); flashEl.style.background = fc; }
+}
+// ---------- horror effects: flickering lights, lightning, rain, recap grade, part and ending cards
+const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const flick = (t) => { const n = Math.floor(t * 11); const r = hash(n), r2 = hash(Math.floor(t * 1.3) + 9); if (r2 > 0.82 && (t * 1.3) % 1 < 0.35) return 0.25; return r > 0.88 ? 0.35 : r > 0.78 ? 0.7 : 1; };
+const strikeAt = (t) => { const d = (t + 1.7) % 5.9; return d < 0.07 ? 1 : d < 0.13 ? 0.15 : d < 0.22 ? 0.8 : d < 0.4 ? 0.8 * (1 - (d - 0.22) / 0.18) : 0; };
+const SERIES = EP.series || null; const HORROR = EP.theme === 'horror';
+const RECAP_END = SERIES && SERIES.recap_until ? T(SERIES.recap_until) : (SERIES && SERIES.recap_lines ? T({ line: SERIES.recap_lines }) : 0);
+const prevEl = document.getElementById('prev'), partEl = document.getElementById('part'), endEl = document.getElementById('endcard');
+const rain = (() => { const n = 1600, pos = new Float32Array(n * 6), base = []; const r = rng(5); for (let i = 0; i < n; i++) base.push([(r() - 0.5) * 60, r(), (r() - 0.5) * 60, 0.8 + r() * 0.5]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const L = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: '#aac4e0', transparent: true, opacity: 0.45, fog: false })); L.frustumCulled = false; scene.add(L); L.visible = false;
+  return { L, update(t, c) { const H = 34; for (let i = 0; i < n; i++) { const b = base[i]; const y = H - ((b[1] * H + t * 38 * b[3]) % H); const x = c.x + b[0] + y * 0.08, z = c.z + b[2]; pos.set([x, y, z, x - 0.12, y + 1.6, z], i * 6); } geo.attributes.position.needsUpdate = true; } }; })();
+const camLight = new THREE.PointLight('#c8d4ff', 0, 46, 1.3); scene.add(camLight);
+function horrorFx(t, cam, so) {
+  if (HORROR) { camLight.intensity = 26; camLight.position.copy(cam.pos).add(new THREE.Vector3(0, 2.5, 0)); }
+  const L = rig.look(); let ex = rig.base.exposure, hemi = rig.base.hemi;
+  if (cam.shot.flicker || so.info.flicker) ex *= flick(t);
+  if (L.lightning) { const k = strikeAt(t); ex *= 1 + k * 1.1; hemi += k * 4; }
+  stage.renderer.toneMappingExposure = ex; rig.hemi.intensity = hemi;
+  rain.L.visible = !!L.rain && !so.interior; if (rain.L.visible) rain.update(t, cam.to);
+  const v = stage.vignette.uniforms; const inRecap = t < RECAP_END;
+  v.gray.value = inRecap ? 0.88 : 0; v.amount.value = inRecap ? 0.7 : HORROR ? 0.55 : 0.32; v.grain.value = inRecap || HORROR ? (Math.floor(t * 24) % 97) + 1 : 0;
+  if (HORROR && !inRecap) v.tint.value.set(0.93, 0.97, 1.06); else v.tint.value.set(1, 1, 1);
+  if (prevEl) prevEl.style.opacity = inRecap ? (0.75 + 0.25 * Math.sin(t * 5)).toFixed(2) : '0';
+  if (partEl) { const a = t - RECAP_END; partEl.style.opacity = SERIES && a >= 0 && a < 2.6 ? Math.min(1, a / 0.25, (2.6 - a) / 0.3).toFixed(2) : '0'; }
+  if (endEl) { const a = t - (DUR - 2.0); endEl.style.opacity = SERIES && a >= 0 ? Math.min(1, a / 0.35).toFixed(2) : '0'; }
 }
 window.renderAt = renderAt;
 window.__town = { DUR, T, SHOTS, cast, stateOf, camAt, worldPos };

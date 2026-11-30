@@ -26,7 +26,7 @@ export function makeStage(canvas, W, H, q) {
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = q.bloom ? new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.35, 0.6, 0.86) : null; if (bloom) composer.addPass(bloom);
-  const vignette = new ShaderPass({ uniforms: { tDiffuse: { value: null }, amount: { value: 0.32 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; uniform float amount; varying vec2 vUv; void main(){ vec4 c=texture2D(tDiffuse,vUv); float d=distance(vUv,vec2(0.5)); c.rgb*=1.0-amount*smoothstep(0.35,0.85,d); gl_FragColor=c; }' });
+  const vignette = new ShaderPass({ uniforms: { tDiffuse: { value: null }, amount: { value: 0.32 }, gray: { value: 0 }, grain: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) } }, vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }', fragmentShader: 'uniform sampler2D tDiffuse; uniform float amount; uniform float gray; uniform float grain; uniform vec3 tint; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); } void main(){ vec4 c=texture2D(tDiffuse,vUv); float d=distance(vUv,vec2(0.5)); c.rgb*=1.0-amount*smoothstep(0.35,0.85,d); float l=dot(c.rgb,vec3(0.299,0.587,0.114)); c.rgb=mix(c.rgb, vec3(l)*vec3(1.06,1.0,0.88), gray); c.rgb*=tint; c.rgb+=(h(vUv*731.0+grain)-0.5)*0.035*step(0.001,grain); gl_FragColor=c; }' });
   composer.addPass(vignette);
   composer.addPass(new OutputPass());
   if (q.fxaa) { const fx = new ShaderPass(FXAAShader); fx.material.uniforms.resolution.value.set(1 / W, 1 / H); composer.addPass(fx); }
@@ -185,7 +185,7 @@ export const LOOKS = {
   day: { sky: ['#3c9cff', '#cfeeff'], fog: '#cfeeff', hemiSky: '#dff1ff', hemiGround: '#b9a27c', hemi: 1.25, sun: '#fff3dc', sunI: 2.8, sunDir: [40, 70, 30], exposure: 1.05, bloom: 0.35, fill: 0 },
   morning: { sky: ['#7ab8ff', '#ffe9cf'], fog: '#ffe9cf', hemiSky: '#e8f0ff', hemiGround: '#b9a27c', hemi: 1.1, sun: '#ffe2b8', sunI: 2.4, sunDir: [70, 35, 30], exposure: 1.05, bloom: 0.4, fill: 0 },
   sunset: { sky: ['#5b3c9e', '#ff9a5a'], fog: '#ffab72', hemiSky: '#ffd2ad', hemiGround: '#8a6a6a', hemi: 1.3, sun: '#ffb070', sunI: 2.4, sunDir: [60, 40, 20], exposure: 1.1, bloom: 0.55, fill: 0 },
-  night: { sky: ['#070b26', '#24306a'], fog: '#1a2250', hemiSky: '#6a7bd8', hemiGround: '#1b1630', hemi: 0.55, sun: '#9fb4ff', sunI: 0.7, sunDir: [-30, 60, 20], exposure: 1.15, bloom: 0.9, fill: 1.0, fillColor: '#ffcf8a', stars: true },
+  night: { moon: '#f4f1e0', sky: ['#070b26', '#24306a'], fog: '#1a2250', hemiSky: '#6a7bd8', hemiGround: '#1b1630', hemi: 0.55, sun: '#9fb4ff', sunI: 0.7, sunDir: [-30, 60, 20], exposure: 1.15, bloom: 0.9, fill: 1.0, fillColor: '#ffcf8a', stars: true },
   indoor: { sky: ['#f6efe4', '#f6efe4'], fog: '#f6efe4', hemiSky: '#fff6e8', hemiGround: '#a88a6a', hemi: 1.35, sun: '#fff1da', sunI: 1.6, sunDir: [20, 50, 40], exposure: 1.05, bloom: 0.3, fill: 0.8, fillColor: '#fff2dc' },
   indoor_night: { sky: ['#1a1830', '#1a1830'], fog: '#1a1830', hemiSky: '#ffd9a8', hemiGround: '#3a2a3a', hemi: 0.75, sun: '#ffc98a', sunI: 0.9, sunDir: [10, 40, 30], exposure: 1.1, bloom: 0.7, fill: 1.4, fillColor: '#ffc27a' },
   cave: { sky: ['#0e0c12', '#1a1620'], fog: '#15121a', hemiSky: '#8a7aa8', hemiGround: '#2a2230', hemi: 0.55, sun: '#ffb37a', sunI: 0.5, sunDir: [10, 40, 20], exposure: 1.2, bloom: 0.9, fill: 1.2, fillColor: '#ff9a4a' },
@@ -193,6 +193,11 @@ export const LOOKS = {
   club: { sky: ['#0a0618', '#140a28'], fog: '#140a28', hemiSky: '#b07aff', hemiGround: '#200a30', hemi: 0.6, sun: '#ff7ad6', sunI: 0.6, sunDir: [10, 40, 30], exposure: 1.15, bloom: 1.0, fill: 1.0, fillColor: '#7a3aff' },
   snow: { sky: ['#6fa6e2', '#eaf2fa'], fog: '#e4edf6', fogNear: 110, fogFar: 520, hemiSky: '#ffffff', hemiGround: '#b8c8da', hemi: 1.3, sun: '#fff6ea', sunI: 2.0, sunDir: [40, 50, 30], exposure: 0.95, bloom: 0.3, fill: 0 },
   desert: { sky: ['#5aa8f0', '#fbe8c0'], fog: '#fbe8c0', hemiSky: '#fff0d0', hemiGround: '#c8a060', hemi: 1.2, sun: '#fff0c8', sunI: 3.0, sunDir: [30, 75, 20], exposure: 1.05, bloom: 0.4, fill: 0 },
+  fog: { sky: ['#9aa3ab', '#b8c0c7'], fog: '#b8c0c7', fogNear: 4, fogFar: 78, hemiSky: '#dfe5ea', hemiGround: '#5f646a', hemi: 1.15, sun: '#e8eef2', sunI: 0.7, sunDir: [20, 70, 20], exposure: 1.0, bloom: 0.25, fill: 0 },
+  fognight: { sky: ['#222c3c', '#3c485a'], fog: '#364254', fogNear: 4, fogFar: 72, hemiSky: '#a8bad8', hemiGround: '#2a303c', hemi: 1.05, sun: '#b8c8e8', sunI: 0.9, sunDir: [-30, 60, 10], exposure: 1.3, bloom: 0.8, fill: 0.4, fillColor: '#8aa0c8', moon: '#e8eef8' },
+  storm: { sky: ['#1f252d', '#3b444f'], fog: '#323a44', fogNear: 25, fogFar: 230, hemiSky: '#9aa8ba', hemiGround: '#1e2228', hemi: 0.65, sun: '#b8c4d4', sunI: 0.5, sunDir: [20, 60, 20], exposure: 1.1, bloom: 0.45, fill: 0.2, fillColor: '#9fb0c8', lightning: true, rain: true },
+  redmoon: { sky: ['#1e060c', '#4a1218'], fog: '#3a0e14', fogNear: 30, fogFar: 300, hemiSky: '#e08080', hemiGround: '#2a0c10', hemi: 0.95, sun: '#ff8a74', sunI: 1.1, sunDir: [-40, 50, -30], exposure: 1.25, bloom: 0.9, fill: 0.3, fillColor: '#ff6a5a', stars: true, moon: '#ff4a3a' },
+  dark: { sky: ['#0c0e14', '#141822'], fog: '#141822', fogNear: 12, fogFar: 130, hemiSky: '#8a9ac8', hemiGround: '#1a1a22', hemi: 0.75, sun: '#a0b4e0', sunI: 0.55, sunDir: [10, 40, 30], exposure: 1.35, bloom: 0.9, fill: 0.25, fillColor: '#8a9ac8' },
   gloom: { sky: ['#5d6675', '#9aa3ae'], fog: '#9aa3ae', hemiSky: '#c8d0da', hemiGround: '#5a5a5a', hemi: 1.0, sun: '#dfe6ee', sunI: 1.1, sunDir: [20, 70, 20], exposure: 1.0, bloom: 0.2, fill: 0 },
 };
 export function lightRig(stage) {
@@ -207,6 +212,10 @@ export function lightRig(stage) {
   const ss = (stage.q && stage.q.shadowSize) || 2048; sun.shadow.mapSize.set(ss, ss); const sc = sun.shadow.camera; sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.near = 1; sc.far = 220; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
   scene.add(sun); scene.add(sun.target);
   const fill = new THREE.PointLight('#ffcf8a', 0, 60, 1.6); scene.add(fill);
+  const moonG = new THREE.Group(); scene.add(moonG);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(26, 32, 16), new THREE.MeshBasicMaterial({ color: '#f4f1e0', fog: false })); moon.position.set(-170, 230, -420); moonG.add(moon);
+  const glowS = new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const gr = x.createRadialGradient(64, 64, 10, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, fog: false })); glowS.scale.set(150, 150, 1); moon.add(glowS); moon.visible = false;
+  const base = { exposure: 1, hemi: 1, sunI: 1 };
   let cur = '';
   function set(name, center, camPos) {
     const L = LOOKS[name] || LOOKS.day; center = center || [0, 0, 0];
@@ -215,10 +224,13 @@ export function lightRig(stage) {
       scene.fog.color.set(L.fog); hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemi;
       sun.color.set(L.sun); sun.intensity = L.sunI; renderer.toneMappingExposure = L.exposure; if (bloom) bloom.strength = L.bloom;
       fill.color.set(L.fillColor || '#ffffff'); fill.intensity = (L.fill || 0) * 60; stars.visible = !!L.stars; cur = name;
+      scene.fog.near = L.fogNear || 170; scene.fog.far = L.fogFar || 700;
+      moon.visible = !!L.moon; if (L.moon) { moon.material.color.set(L.moon); glowS.material.color.set(L.moon); }
+      base.exposure = L.exposure; base.hemi = L.hemi; base.sunI = L.sunI;
     }
     sun.position.set(center[0] + L.sunDir[0], center[1] + L.sunDir[1], center[2] + L.sunDir[2]); sun.target.position.set(center[0], center[1], center[2] - 6);
     fill.position.set(center[0], center[1] + 12, center[2] + 8);
-    if (camPos) { sky.position.copy(camPos); stars.position.copy(camPos); }
+    if (camPos) { sky.position.copy(camPos); stars.position.copy(camPos); moonG.position.copy(camPos); }
   }
-  return { set, sky, sun, hemi, fill, stars };
+  return { set, sky, sun, hemi, fill, stars, base, renderer, look: () => LOOKS[cur] || LOOKS.day };
 }

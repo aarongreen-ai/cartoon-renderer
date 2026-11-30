@@ -13,8 +13,8 @@ const work = path.join(here, 'work_town');
 fs.rmSync(work, { recursive: true, force: true });
 fs.mkdirSync(path.join(work, 'dl'), { recursive: true });
 const proj = path.join(work, 'proj');
-const TEMPO = ep.tempo || 1.15;    // overall speed-up, like the reels
-const PITCH = ep.pitch || 1.17;    // brighter, squeakier cartoon narrator (a pitch effect on an adult voice)
+const TEMPO = ep.tempo || (ep.theme === 'horror' ? 1.08 : 1.15);    // overall speed-up, like the reels
+const PITCH = ep.pitch || (ep.theme === 'horror' ? 1.0 : 1.17);    // brighter, squeakier cartoon narrator (a pitch effect on an adult voice)
 const MAX_GAP = 0.24;              // longest pause kept between words
 const sh = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 }).toString();
 const dur = (f) => parseFloat(sh('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]));
@@ -30,9 +30,10 @@ async function dl(src, file) {
 }
 
 // ---------- 0. keep the writer's directions inside what the engine knows
-const SET_TYPES = ['street', 'fair', 'housefront', 'home', 'kitchen', 'bedroom', 'school', 'store', 'park', 'void', 'downtown', 'pool', 'beach', 'cave', 'tunnel', 'bus', 'car', 'diner', 'gym', 'office', 'restroom', 'hospital', 'farm', 'campsite', 'rooftop', 'theater', 'club', 'courtroom', 'gasstation', 'snowtown', 'deserttown', 'beachtown'];
-const LOOKS = ['day', 'morning', 'sunset', 'night', 'indoor', 'indoor_night', 'gloom', 'cave', 'tunnel', 'club', 'snow', 'desert'];
-const CAMS = ['wide', 'medium', 'close', 'two', 'low', 'high', 'over', 'aerial', 'establish', 'prop'];
+const SET_TYPES = ['street', 'fair', 'housefront', 'home', 'kitchen', 'bedroom', 'school', 'store', 'park', 'void', 'downtown', 'pool', 'beach', 'cave', 'tunnel', 'bus', 'car', 'diner', 'gym', 'office', 'restroom', 'hospital', 'farm', 'campsite', 'rooftop', 'theater', 'club', 'courtroom', 'gasstation', 'snowtown', 'deserttown', 'beachtown', 'forest', 'cornfield', 'graveyard', 'oldhouse', 'hauntedhouse', 'basement', 'attic', 'hallway', 'mall', 'motel'];
+const LOOKS = ['day', 'morning', 'sunset', 'night', 'indoor', 'indoor_night', 'gloom', 'cave', 'tunnel', 'club', 'snow', 'desert', 'fog', 'fognight', 'storm', 'redmoon', 'dark'];
+const CAMS = ['wide', 'medium', 'close', 'two', 'low', 'high', 'over', 'aerial', 'establish', 'prop', 'scare'];
+const MONSTERS = ['tall', 'shadow', 'mannequin', 'smiler', 'brute', 'doll', 'scarecrow', 'ghost'];
 const MOVES = ['push', 'pull', 'zoom', 'orbit', 'rise', 'pan', 'drift', 'none'];
 const SHAPES = ['box', 'sphere', 'cyl', 'hex', 'cone', 'torus', 'dome'];
 const HAIRS = ['spiky', 'short', 'long', 'bun', 'bald', 'curly', 'swoop'];
@@ -45,11 +46,11 @@ function sanitize(ep) {
   const nL = (ep.narration || []).length;
   ep.narration = (ep.narration || []).filter((l) => l && l.text).slice(0, 24).map((l) => ({ text: String(l.text).replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim(), speaker: l.speaker || null })).filter((l) => l.text);
   const fixA = (a) => { if (a === 'start' || a === 'end') return a; if (!a || typeof a !== 'object') return 'start'; if (a.line != null) a.line = Math.max(0, Math.min(nL - 1, a.line | 0)); return a; };
-  ep.sets = (ep.sets || []).filter((s) => s && s.id).slice(0, 4).map((s) => ({ id: String(s.id), type: SET_TYPES.includes(s.type) ? s.type : 'street', look: LOOKS.includes(s.look) ? s.look : undefined, opts: Object.fromEntries(Object.entries(s.opts || {}).filter(([k, v]) => ['wall', 'roof', 'accent', 'board', 'sign', 'floor', 'color', 'seats', 'tent'].includes(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 40)]).concat(Array.isArray((s.opts || {}).signs) ? [['signs', s.opts.signs.slice(0, 14).map((x) => String(x).slice(0, 14))]] : [])) }));
+  ep.sets = (ep.sets || []).filter((s) => s && s.id).slice(0, 4).map((s) => ({ id: String(s.id), type: SET_TYPES.includes(s.type) ? s.type : 'street', look: LOOKS.includes(s.look) ? s.look : undefined, opts: Object.fromEntries(Object.entries(s.opts || {}).filter(([k, v]) => ['wall', 'roof', 'accent', 'board', 'sign', 'floor', 'color', 'seats', 'tent'].includes(k) && typeof v === 'string').map(([k, v]) => [k, v.slice(0, 40)]).concat(Array.isArray((s.opts || {}).signs) ? [['signs', s.opts.signs.slice(0, 14).map((x) => String(x).slice(0, 14))]] : []).concat((s.opts || {}).decay ? [['decay', true]] : [])) }));
   if (!ep.sets.length) ep.sets = [{ id: 'street', type: 'street', look: 'day' }];
   const setIds = ep.sets.map((s) => s.id), okSet = (s) => (setIds.includes(s) ? s : setIds[0]);
   const av = (a) => { a = a || {}; const o = {}; ['skin', 'shirt', 'pants', 'shoes', 'hairColor', 'hatColor', 'printColor'].forEach((k) => { if (isCol(a[k])) o[k] = a[k]; }); if (HAIRS.includes(a.hair)) o.hair = a.hair; if (HATS.includes(a.hat)) o.hat = a.hat; if (a.glasses) o.glasses = true; if (a.sleeves === 'long') o.sleeves = 'long'; if (typeof a.print === 'string' && /^(star|stripe|stripes|bolt|heart|overalls|tie|text:.{1,6})$/.test(a.print)) o.print = a.print; o.scale = num(a.scale, 0.9, 1.3, 1); return o; }; // everyone is an adult
-  ep.cast = (ep.cast || []).filter((c) => c && c.id).slice(0, 8).map((c) => ({ id: String(c.id), name: c.name, set: okSet(c.set), at: [num((c.at || [])[0], -14, 14, 0), num((c.at || [])[1], -30, 12, 0)], hidden: !!c.hidden, pose: c.pose || null, expr: c.expr || null, face: c.face, avatar: av(c.avatar), outfit: outfitOf(c.outfit), wear: wearOf(c.wear) }));
+  ep.cast = (ep.cast || []).filter((c) => c && c.id).slice(0, 8).map((c) => ({ id: String(c.id), name: c.name, set: okSet(c.set), at: [num((c.at || [])[0], -14, 14, 0), num((c.at || [])[1], -30, 12, 0)], hidden: !!c.hidden, pose: c.pose || null, expr: c.expr || null, face: c.face, avatar: av(c.avatar), outfit: outfitOf(c.outfit), wear: wearOf(c.wear), monster: c.monster && MONSTERS.includes(c.monster.kind || c.monster) ? { kind: c.monster.kind || c.monster, color: isCol(c.monster.color) ? c.monster.color : undefined, size: num(c.monster.size, 0.7, 1.6, 1) } : undefined }));
   const ids = ep.cast.map((c) => c.id);
   ep.crowds = (ep.crowds || []).filter((c) => c).slice(0, 3).map((c, i) => ({ id: String(c.id || 'crowd' + i), set: okSet(c.set), count: num(c.count, 1, 30, 10), area: Array.isArray(c.area) && c.area.length === 4 ? c.area.map((v) => num(v, -60, 20, 0)) : [-12, -34, 12, -14], seed: c.seed | 0 || i + 3 }));
   const who = new Set(['all', ...ids, ...ep.crowds.map((c) => c.id)]);
@@ -58,11 +59,13 @@ function sanitize(ep) {
   ep.props = (ep.props || []).filter((p) => p && p.prop).slice(0, 16).map((p, i) => ({ id: String(p.id || 'prop' + i), set: okSet(p.set), prop: propSpec(p.prop), opts: p.opts && typeof p.opts === 'object' ? p.opts : {}, at: Array.isArray(p.at) ? p.at.slice(0, 3).map((v) => num(v, -60, 60, 0)) : undefined, rot: num(p.rot, -360, 360, 0), scale: num(p.scale, 0.1, 6, 1), from: p.from ? fixA(p.from) : undefined, until: p.until ? fixA(p.until) : undefined, spin: p.spin ? num(p.spin, -6, 6, 1) : undefined, bob: !!p.bob, pop_in: !!p.pop_in })).filter((p) => p.prop);
   ep.rains = (ep.rains || []).filter((r) => r && r.prop).slice(0, 3).map((r) => ({ set: okSet(r.set), prop: propSpec(r.prop), count: num(r.count, 4, 90, 40), from: fixA(r.from), until: r.until ? fixA(r.until) : undefined })).filter((r) => r.prop);
   ep.acts = (ep.acts || []).filter((a) => a && who.has(a.who)).slice(0, 80).map((a) => { a.at = fixA(a.at); if (a.until) a.until = fixA(a.until); if (a.set) a.set = okSet(a.set); ['walkTo', 'runTo', 'at_pos'].forEach((k) => { if (a[k]) a[k] = [num(a[k][0], -14, 14, 0), num(a[k][1], -40, 12, 0)]; }); if (a.outfit !== undefined) a.outfit = outfitOf(a.outfit); if (a.wear !== undefined) a.wear = wearOf(a.wear); if (a.fx) { const f = {}; const r = (v, lo, hi) => Array.isArray(v) ? [num(v[0], lo, hi, lo), num(v[1], lo, hi, hi)] : num(v, lo, hi, null); if (a.fx.float != null) f.float = r(a.fx.float, 0, 14); if (a.fx.scale != null) f.scale = r(a.fx.scale, 0.2, 3); if (a.fx.glow !== undefined) f.glow = isCol(a.fx.glow) ? a.fx.glow : null; if (a.fx.label !== undefined) f.label = String(a.fx.label || '').slice(0, 10); if (isCol(a.fx.labelColor)) f.labelColor = a.fx.labelColor; if (Array.isArray(a.fx.n)) f.n = [a.fx.n[0] | 0, a.fx.n[1] | 0]; a.fx = f; } return a; });
-  ep.shots = (ep.shots || []).filter((s) => s).slice(0, 30).map((s, i) => { s.at = i === 0 ? 'start' : fixA(s.at); s.set = okSet(s.set); const [k, arg] = String(s.cam || 'wide').split(':'); s.cam = CAMS.includes(k) ? (arg ? k + ':' + arg : k) : 'wide'; if (k === 'prop' && !ep.props.some((p) => p.id === arg)) s.cam = 'wide'; if (!MOVES.includes(s.move)) s.move = 'drift'; if (s.look && !LOOKS.includes(s.look)) delete s.look; delete s.from; delete s.to; return s; });
+  ep.shots = (ep.shots || []).filter((s) => s).slice(0, 30).map((s, i) => { s.at = i === 0 ? 'start' : fixA(s.at); s.set = okSet(s.set); const [k, arg] = String(s.cam || 'wide').split(':'); s.cam = CAMS.includes(k) ? (arg ? k + ':' + arg : k) : 'wide'; if (k === 'prop' && !ep.props.some((p) => p.id === arg)) s.cam = 'wide'; if (!MOVES.includes(s.move)) s.move = 'drift'; if (s.look && !LOOKS.includes(s.look)) delete s.look; delete s.from; delete s.to; s.flicker = !!s.flicker; return s; });
   if (!ep.shots.length) ep.shots = [{ at: 'start', set: setIds[0], cam: 'establish', move: 'push' }];
   ep.flashes = (ep.flashes || []).slice(0, 6).map((f) => ({ at: fixA(f.at), color: isCol(f.color) ? f.color : '#ffffff' }));
   ep.sfx = (ep.sfx || []).filter((x) => x && x.at && x.name).slice(0, 12).map((x) => ({ at: fixA(x.at), name: String(x.name), vol: num(x.vol, 0.05, 1, 0.4) }));
   ep.keywords = (ep.keywords || []).slice(0, 8);
+  if (ep.series && typeof ep.series === 'object') { const sr = ep.series; ep.series = { part: Math.max(1, Math.min(9, sr.part | 0 || 1)), of: Math.max(1, Math.min(9, sr.of | 0 || 3)), recap_lines: Math.max(0, Math.min(nL - 2, sr.recap_lines | 0)), end_text: typeof sr.end_text === 'string' ? sr.end_text.slice(0, 40) : undefined }; } else delete ep.series;
+  ep.theme = ep.theme === 'horror' ? 'horror' : undefined;
   return ep;
 }
 
@@ -99,11 +102,11 @@ function wordsFromAlignment(lines, al) {
     sh('ffmpeg', ['-v', 'error', '-i', raw, '-filter_complex', filt, '-map', '[o]', '-ar', '44100', '-b:a', '160k', '-y', path.join(proj, 'assets', 'voice.mp3')]);
     L.forEach((ln) => ln.words.forEach((w) => { w.s = remap(w.s) / TEMPO; w.e = remap(w.e) / TEMPO; }));
     ep.voice = { src: 'assets/voice.mp3' };
-    ep.duration = Math.round((dur(path.join(proj, 'assets', 'voice.mp3')) + 1.2) * 100) / 100;
+    ep.duration = Math.round((dur(path.join(proj, 'assets', 'voice.mp3')) + (ep.series ? 2.4 : 1.2)) * 100) / 100;
   } else {
     let t = 0.3;
     L.forEach((ln) => { ln.words = ln.text.split(/\s+/).filter(Boolean).map((w) => { const d = 0.17 + Math.min(0.42, w.length * 0.04); const o = { w, s: t, e: t + d }; t += d + 0.04; return o; }); t += 0.22; });
-    delete ep.voice; ep.duration = Math.round((t + 1.2) * 100) / 100;
+    delete ep.voice; ep.duration = Math.round((t + (ep.series ? 2.4 : 1.2)) * 100) / 100;
   }
 
   // ---------- 2. music and sound effects (repo files under assets/, or URLs from the n8n sound library)
@@ -114,17 +117,23 @@ function wordsFromAlignment(lines, al) {
   const T = (a) => { if (a === 'start') return 0; if (a === 'end') return ep.duration; const ln = a.line != null ? L[a.line] : null; const pool = ln ? ln.words : words; if (a.word) { const tg = norm(a.word); let n = a.n || 1; for (const w of pool) { const nw = norm(w.w); if (nw === tg || (tg.length > 3 && nw.startsWith(tg))) if (--n <= 0) return a.end ? w.e : w.s; } } return ln && ln.words[0] ? (a.end ? ln.words[ln.words.length - 1].e : ln.words[0].s) : 0; };
   const res = [];
   ep.sfx.forEach((x) => { if (lib[x.name]) res.push({ name: x.name, t: T(x.at), vol: x.vol }); });
+  // horror beats: a sting and a flash on every jump scare, thunder with the lightning in storm scenes
+  const shotT = ep.shots.map((s, i) => ({ s, t0: T(s.at), t1: i + 1 < ep.shots.length ? T(ep.shots[i + 1].at) : ep.duration }));
+  shotT.forEach(({ s, t0 }) => { if (String(s.cam).startsWith('scare')) { res.push({ name: 'jump_scare', t: Math.max(0, t0 - 0.05), vol: 0.75 }); ep.flashes.push({ at: s.at, color: '#ffffff' }); } });
+  const setLook = Object.fromEntries(ep.sets.map((x) => [x.id, x.look]));
+  shotT.forEach(({ s, t0, t1 }) => { if ((s.look || setLook[s.set]) !== 'storm') return; for (let k = 1; k < 40; k++) { const st = 5.9 * k - 1.7; if (st >= t0 && st < t1) res.push({ name: 'thunder', t: st + 0.35, vol: 0.45 }); } });
   // a soft whoosh on every change of place, pop on flashes
   let last = null; ep.shots.forEach((s, i) => { if (i && s.set !== last && lib.whoosh) res.push({ name: 'whoosh', t: Math.max(0, T(s.at) - 0.1), vol: 0.2 }); last = s.set; });
   const got = {};
   for (const r of res) { if (!got[r.name]) { got[r.name] = `assets/sfx_${r.name}.mp3`; await dl(lib[r.name], path.join(proj, got[r.name])); } r.src = got[r.name]; }
   ep.sfx_resolved = res.map((r) => ({ src: r.src, t: Math.max(0, r.t), vol: r.vol }));
-  const mus = ep.music && (ep.music.src || ep.music.url) ? (ep.music.src || ep.music.url) : (fs.existsSync(path.join(here, 'assets', 'music', 'town_default.mp3')) ? 'assets/music/town_default.mp3' : null);
+  const defMusic = ep.theme === 'horror' ? 'assets/sfx/ambience_horror.mp3' : 'assets/music/town_default.mp3';
+  const mus = ep.music && (ep.music.src || ep.music.url) ? (ep.music.src || ep.music.url) : (fs.existsSync(path.join(here, defMusic)) ? defMusic : null);
   if (mus) {
     const m0 = await dl(mus, path.join(work, 'dl', 'music_src.mp3'));
     // loop the bed under the whole video with a fade at the end
     sh('ffmpeg', ['-v', 'error', '-stream_loop', '-1', '-i', m0, '-t', ep.duration.toFixed(2), '-af', `afade=t=out:st=${Math.max(0, ep.duration - 1.5).toFixed(2)}:d=1.5`, '-ar', '44100', '-b:a', '128k', '-y', path.join(proj, 'assets', 'music.mp3')]);
-    ep.music = { src: 'assets/music.mp3', vol: (ep.music && ep.music.vol) || 0.16 };
+    ep.music = { src: 'assets/music.mp3', vol: (ep.music && ep.music.vol) || (ep.theme === 'horror' ? 0.42 : 0.16) };
   } else delete ep.music;
 
   // ---------- 3. build, check, render

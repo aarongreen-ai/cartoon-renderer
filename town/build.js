@@ -41,6 +41,7 @@ if (ep.music && ep.music.src) audio.push(`<audio id="music" src="${ep.music.src}
 (ep.sfx_resolved || []).forEach((s, i) => audio.push(`<audio id="sfx${i}" src="${s.src}" data-start="${(+s.t).toFixed(3)}" data-volume="${s.vol || 0.5}"></audio>`));
 
 const W = ep.width, H = ep.height, s = W / 720;
+const ser = ep.series && ep.series.part ? ep.series : null; const esc = (x) => String(x).replace(/[<>&"]/g, '').toUpperCase();
 const html = `<!doctype html>
 <html><head><meta charset="utf-8">
 <style>
@@ -51,11 +52,18 @@ html,body{margin:0;background:#000}
 #cap{position:absolute;left:${40 * s}px;right:${110 * s}px;top:${770 * s}px;text-align:center;font-family:'Archivo Black';font-size:${54 * s}px;line-height:1.08;color:#fff;-webkit-text-stroke:${12 * s}px #111;paint-order:stroke fill;letter-spacing:0.5px}
 #cap .k{color:#ffe14a}
 #flash{position:absolute;inset:0;opacity:0;pointer-events:none}
+#prev{position:absolute;left:${44 * s}px;top:${120 * s}px;font-family:'Archivo Black';font-size:${40 * s}px;color:#fff;letter-spacing:3px;opacity:0;-webkit-text-stroke:${8 * s}px #000;paint-order:stroke fill}
+#prev:before{content:'';display:inline-block;width:${22 * s}px;height:${22 * s}px;border-radius:50%;background:#e8342c;margin-right:${14 * s}px;vertical-align:middle}
+#part{position:absolute;left:${40 * s}px;right:${110 * s}px;top:${150 * s}px;text-align:center;font-family:'Archivo Black';color:#fff;opacity:0;-webkit-text-stroke:${10 * s}px #000;paint-order:stroke fill}
+#part .t{display:block;font-size:${50 * s}px;line-height:1.05}
+#part .n{display:inline-block;margin-top:${12 * s}px;font-size:${34 * s}px;color:#ff4a3a;letter-spacing:4px}
+#endcard{position:absolute;inset:0;opacity:0;background:rgba(0,0,0,0.78);display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Archivo Black';font-size:${60 * s}px;line-height:1.1;color:#fff;padding:0 ${70 * s}px}
+#endcard span{color:#ff4a3a}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/"}}</script>
 </head><body>
 <div id="root" data-composition-id="root" data-width="${W}" data-height="${H}" data-start="0" data-duration="${D}" data-no-timeline>
-<canvas id="c" width="${W}" height="${H}"></canvas><div id="flash"></div><div id="cap"></div>
+<canvas id="c" width="${W}" height="${H}"></canvas><div id="flash"></div><div id="cap"></div>${ser ? `<div id="prev">PREVIOUSLY</div><div id="part"><span class="t">${esc(ep.title || '')}</span><span class="n">PART ${ser.part} OF ${ser.of || 3}</span></div><div id="endcard"><div>${esc(ser.end_text || (ser.part < (ser.of || 3) ? 'PART ' + (ser.part + 1) + ' TOMORROW' : 'THE END'))}</div></div>` : ''}
 ${audio.join('\n')}
 </div>
 <script>window.EP = ${JSON.stringify(ep)};

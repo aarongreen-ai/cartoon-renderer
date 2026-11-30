@@ -5,6 +5,8 @@ import { rng, townHall, voxelClouds } from './world.js';
 import { buildProp, PROPS } from './props.js';
 import * as D from './detail.js';
 import { moreSets } from './sets2.js';
+import { horrorSets, decayDress } from './sets3.js';
+export { decayDress };
 const { M, TM, T, put, G } = D;
 
 const P = (g, name, x, y, z, ry, s, opts) => { const spec = typeof name === 'string' ? PROPS[name] : name; if (!spec) return null; const o = buildProp(typeof spec === 'function' ? spec(opts || {}) : spec); o.position.set(x, y, z); o.rotation.y = ry || 0; if (s) o.scale.multiplyScalar(s); g.add(o); return o; };
@@ -159,6 +161,7 @@ export const SETS = {
   void(g, o) { put(g, G.box(400, 0.1, 400), M(o.floor || '#e9e2d2', { roughness: 1 }), 0, -0.05, -50, 0, 0, 0, false); return { stage: [0, 0, 0], plain: true }; },
 };
 Object.assign(SETS, moreSets({ room, ground, streetLamp, lot, P, street: SETS.street }));
+Object.assign(SETS, horrorSets({ room, ground, streetLamp, lot }));
 
 // an open-front room: textured floor, wallpapered walls with wainscot, trim, windows with curtains
 function room(g, o) {

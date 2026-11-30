@@ -24,7 +24,7 @@ const plastic = (color, o) => new THREE.MeshStandardMaterial(Object.assign({ col
 
 // ---------- face texture: simple block-toy face. Expressions add brows, change eyes and mouth.
 const faceCache = {};
-export const EXPRS = ['neutral', 'happy', 'sad', 'angry', 'shocked', 'worried', 'smug', 'cry', 'determined', 'blank', 'stare', 'jawdrop', 'sideeye', 'disgust', 'sweat', 'laughing', 'starstruck', 'crazy', 'sleepy', 'cringe', 'blush', 'evil'];
+export const EXPRS = ['neutral', 'happy', 'sad', 'angry', 'shocked', 'worried', 'smug', 'cry', 'determined', 'blank', 'stare', 'jawdrop', 'sideeye', 'disgust', 'sweat', 'laughing', 'starstruck', 'crazy', 'sleepy', 'cringe', 'blush', 'evil', 'terrified', 'scream', 'hollow', 'possessed', 'grin'];
 function faceTexture(skin, expr, mouth, blink) {
   const key = [skin, expr, mouth, blink].join('|');
   if (faceCache[key]) return faceCache[key];
@@ -151,7 +151,9 @@ const backOut = (u) => { const c = 1.6; u = Math.min(1, Math.max(0, u)); return 
 export function poseAvatar(a, st, t) {
   const u = a.userData, p = u.p;
   const mouth = st.talk > 0.66 ? 3 : st.talk > 0.33 ? 2 : st.talk > 0.06 ? 1 : 0;
-  u.faceM.map = faceTexture(p.skin, st.expr || 'neutral', mouth, !!st.blink);
+  u.faceM.map = p.monster ? monsterFace(p.monster, mouth, p.mcolor) : faceTexture(p.skin, st.expr || 'neutral', mouth, !!st.blink);
+  if (u.glowFace) u.faceM.emissiveMap = u.faceM.map;
+  if (u.ghostFace) u.ghostFace.material.map = monsterFace('ghost', mouth);
   let A = anglesFor(st, t, p);
   if (st.from && st.blend != null && st.blend < 1) { // ease from the previous pose, with a little overshoot
     const B = anglesFor(st.from, t, p), e = backOut(st.blend), e2 = st.blend * st.blend * (3 - 2 * st.blend);
@@ -164,9 +166,9 @@ export function poseAvatar(a, st, t) {
   u.head.position.y = (u.headY0 != null ? u.headY0 : (u.headY0 = u.head.position.y)) + A.headBob;
   u.arms[0].rotation.set(A.la, 0, A.laZ); u.arms[1].rotation.set(A.ra, 0, A.raZ);
   u.legs[0].rotation.set(A.ll, 0, 0); u.legs[1].rotation.set(A.rl, 0, 0);
-  u.body.position.y = A.by + (st.jump || 0);
+  u.body.position.y = A.by + (st.jump || 0) + (u.hover ? u.hover + Math.sin(t * 1.6 + p.seed) * 0.3 : 0);
   u.body.rotation.set(A.lie, 0, A.sway);
-  if (Math.abs(A.lie) > 0.01) { const k = Math.min(1, Math.abs(A.lie) / (Math.PI / 2)); u.body.position.y += 0.5 * k; u.body.position.z = 2.6 * k; } else u.body.position.z = 0;
+  if (Math.abs(A.lie) > 0.01) { const k = Math.min(1, Math.abs(A.lie) / (Math.PI / 2)); u.body.position.y += 0.5 * k; u.body.position.z = (A.lie > 0 ? -1.4 : 2.6) * k; } else u.body.position.z = 0;
   // squash and stretch right after a change of pose or expression
   const sq = st.squash != null && st.squash < 1 ? Math.sin(st.squash * Math.PI * 2) * (1 - st.squash) * 0.09 : 0;
   u.body.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
@@ -207,6 +209,14 @@ export const POSES = {
   sneak: (t) => ({ la: -0.9, ra: -0.9, laZ: -0.3, raZ: 0.3, ll: Math.sin(t * 4) * 0.4, rl: -Math.sin(t * 4) * 0.4, by: -0.4 + Math.abs(Math.sin(t * 4)) * 0.1, lean: 0.25, tilt: -0.1 }),
   flex: (t) => ({ laZ: -1.6, raZ: 1.6, la: -0.2, ra: -0.2, lean: -0.08, tilt: -0.1 }),
   sniff: (t) => ({ ra: -2.3, raZ: -0.6, tilt: -0.25 + Math.sin(t * 9) * 0.05, lean: 0.12 }),
+  lurk: (t) => ({ la: -0.55 + sw(t, 1.3, 0.05), ra: -0.5 - sw(t, 1.2, 0.05), laZ: 0.1, raZ: -0.1, lean: 0.42, tilt: -0.35 + sw(t, 0.9, 0.05), by: -0.25 }),
+  lunge: (t) => ({ la: -1.55, ra: -1.55, laZ: -0.25, raZ: 0.25, lean: 0.4, ll: 0.5, rl: -0.6, by: -0.3, tilt: -0.3 }),
+  twitch: (t) => { const j = Math.floor(t * 3.3); const r = Math.sin(j * 91.7) * 43758.5; const k = r - Math.floor(r); return { tilt: k > 0.6 ? 0.55 : -0.1, la: 0.05, ra: k > 0.8 ? -0.7 : 0.05, laZ: -0.05, raZ: 0.05, lean: 0.05 }; },
+  stiff: (t) => ({ la: 0, ra: 0, laZ: -0.02, raZ: 0.02, ll: 0, rl: 0, lean: 0, tilt: 0, look: 0, sway: 0 }),
+  hide: (t) => ({ la: -2.9, ra: -2.9, laZ: 0.6, raZ: -0.6, ll: -1.3, rl: -1.3, by: -1.2, lean: 0.6, tilt: 0.4 }),
+  peek: (t) => ({ la: -0.3, ra: -1.2, raZ: -0.3, lean: 0.15, tilt: 0.1 }),
+  crawl: (t) => ({ lie: 1.25, la: -1.25 + sw(t, 4, 0.35), ra: -1.25 - sw(t, 4, 0.35), ll: 1.1 - sw(t, 4, 0.3), rl: 1.1 + sw(t, 4, 0.3), by: -0.9, tilt: -1.0 }),
+  flashlight: (t) => ({ ra: -1.45, raZ: -0.12, la: -0.2, laZ: 0.15, lean: 0.06 }),
   gag: (t) => ({ ra: -2.4, raZ: -0.5, la: -0.6, laZ: 0.3, lean: 0.3 + Math.sin(t * 10) * 0.04, tilt: 0.3 }),
 };
 export const POSE_NAMES = Object.keys(POSES).concat(['walk', 'run', 'wave', 'point', 'armsUp', 'cross', 'reach', 'sit', 'jump']);
@@ -229,6 +239,11 @@ function drawSpecial(g, expr, mouth, blink, cx, ey, ex, ink, skin) {
     case 'sleepy': [-1, 1].forEach((s) => { g.lineWidth = 6; g.beginPath(); g.arc(cx + s * 34, ey - 4, 12, Math.PI * 0.15, Math.PI * 0.85); g.stroke(); }); mouthO(8, 6); return true;
     case 'cringe': [-1, 1].forEach((s) => { g.lineWidth = 7; g.beginPath(); g.moveTo(cx + s * 34 - s * 12, ey - 8); g.lineTo(cx + s * 34 + s * 6, ey); g.lineTo(cx + s * 34 - s * 12, ey + 8); g.stroke(); }); g.fillStyle = '#fff'; g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.rect(cx - 26, 152, 52, 20); g.fill(); g.stroke(); line(cx, 152, cx, 172, 3); line(cx - 26, 162, cx + 26, 162, 3); return true;
     case 'blush': [-1, 1].forEach((s) => { g.lineWidth = 7; g.beginPath(); g.arc(cx + s * 34, ey + 6, 10, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }); g.fillStyle = 'rgba(255,90,120,0.55)'; [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(cx + s * 58, ey + 30, 18, 10, 0, 0, Math.PI * 2); g.fill(); }); g.fillStyle = ink; g.lineWidth = 5; g.beginPath(); g.arc(cx, 150, 12, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); return true;
+    case 'terrified': [-1, 1].forEach((s) => { eye(cx + s * 40, 25, 31, 0, 0, 5); line(cx + s * 40 - s * 18, ey - 46, cx + s * 40 + s * 14, ey - 40, 6); }); mouthO(15 + mouth * 2, 20 + mouth * 3, 178); return true;
+    case 'scream': [-1, 1].forEach((s) => { eye(cx + s * 40, 22, 26, 0, -2, 5); line(cx + s * 40 - s * 18, ey - 42, cx + s * 40 + s * 14, ey - 34, 7); }); mouthO(24, 40, 186); return true;
+    case 'hollow': g.fillStyle = '#050505'; [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(cx + s * 38, ey, 19, 25, 0, 0, Math.PI * 2); g.fill(); }); g.fillStyle = 'rgba(0,0,0,0.25)'; [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(cx + s * 38, ey + 30, 16, 8, 0, 0, Math.PI * 2); g.fill(); }); g.fillStyle = ink; if (mouth) mouthO(10, 6 + mouth * 4); else line(cx - 12, 168, cx + 12, 168, 4); return true;
+    case 'possessed': [-1, 1].forEach((s) => { g.fillStyle = '#f4f4ee'; g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.ellipse(cx + s * 38, ey, 20, 24, 0, 0, Math.PI * 2); g.fill(); g.stroke(); line(cx + s * 38 - s * 16, ey - 34, cx + s * 38 + s * 14, ey - 26, 7); }); g.fillStyle = ink; if (mouth) mouthO(12, 8 + mouth * 4); else line(cx - 16, 166, cx + 16, 166, 5); return true;
+    case 'grin': [-1, 1].forEach((s) => eye(cx + s * 38, 18, 22, 0, 0, 8)); g.fillStyle = '#fff'; g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 66, 148); g.quadraticCurveTo(cx, 214, cx + 66, 148); g.quadraticCurveTo(cx, 168, cx - 66, 148); g.fill(); g.stroke(); for (let i = -4; i <= 4; i++) line(cx + i * 13, 152 + Math.abs(i) * -1.5 + 6, cx + i * 13, 168 + (16 - Math.abs(i) * 4), 3); return true;
     case 'evil': [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(cx + s * 34, ey + 2, 8, 10, 0, 0, Math.PI * 2); g.fill(); line(cx + s * 34 - s * 16, ey - 24, cx + s * 34 + s * 14, ey - 12, 8); }); g.lineWidth = 6; g.beginPath(); g.moveTo(cx - 28, 152); g.quadraticCurveTo(cx, 180, cx + 28, 150); g.stroke(); return true;
   }
   return false;
@@ -282,4 +297,67 @@ export function setWear(a, list) {
     if (!u.wearing[k]) { u.wearing[k] = WEAR[name](color).map((d) => { const parent = d.on === 'body' ? u.body : d.on === 'torso' ? u.torso : d.on === 'head' ? u.head : d.on.startsWith('arm') ? u.arms[+d.on[3]] : u.legs[+d.on[3]]; const m = new THREE.Mesh(d.geo, plastic(d.color, Object.assign(d.glow ? { emissive: d.color, emissiveIntensity: 0.9 } : {}, d.metal ? { metalness: 0.7, roughness: 0.25 } : {}, d.side ? { side: THREE.DoubleSide } : {}))); m.position.set(d.x || 0, d.y || 0, d.z || 0); m.rotation.set(d.rx || 0, d.ry || 0, d.rz || 0); m.castShadow = true; parent.add(m); return m; }); } });
   for (const k in u.wearing) { const on = want.has(k); u.wearing[k].forEach((m) => { m.visible = on; }); }
   // hats hide hair that would poke through
+}
+
+// ---------- monsters: original blocky horror figures built on the same rig, so every pose and walk works.
+// kind: tall | shadow | mannequin | smiler | brute | doll | scarecrow | ghost. color overrides the main body color.
+const MONSTERS = {
+  tall: { scale: 1.75, skin: '#2c313b', shirt: '#1d2028', pants: '#1d2028', hair: 'bald', limb: 0.55, torso: [0.72, 0.75], armLen: 1.45, head: [0.85, 1.2, 0.85], glow: true },
+  shadow: { scale: 1.15, skin: '#07070a', shirt: '#07070a', pants: '#07070a', hair: 'bald', glow: true, rough: 1 },
+  mannequin: { scale: 1.08, skin: '#e8d6bd', shirt: '#e8d6bd', pants: '#e8d6bd', hair: 'bald', gloss: true, joints: true },
+  smiler: { scale: 1.05, skin: '#d6d9d3', shirt: '#2a2a31', pants: '#1c1c22', hair: 'long', hairColor: '#0c0c0e', sleeves: 'long' },
+  brute: { scale: 1.8, skin: '#7f8f62', shirt: '#7a5a3a', pants: '#5a4a3a', hair: 'bald', limb: 1.35, torso: [1.45, 1.3], armLen: 1.12, head: [1.12, 0.92, 1.1], glow: true },
+  doll: { scale: 0.9, skin: '#f4ebe4', shirt: '#7a2a3a', pants: '#f4ebe4', hair: 'curly', hairColor: '#4a2a16', head: [1.4, 1.4, 1.4], dress: true, gloss: true },
+  scarecrow: { scale: 1.25, skin: '#c9a46a', shirt: '#6a4a8a', pants: '#4a5a7a', hair: 'bald', sleeves: 'long', straw: true, hat: true },
+  ghost: { scale: 1.1, skin: '#f2f4f8', shirt: '#f2f4f8', pants: '#f2f4f8', hair: 'bald', sleeves: 'long', sheet: true },
+};
+export const MONSTER_NAMES = Object.keys(MONSTERS);
+export function makeMonster(kind, o) {
+  o = o || {}; const d = MONSTERS[kind] || MONSTERS.shadow; const col = o.color;
+  const a = makeAvatar({ seed: o.seed || 0, skin: col && !d.sheet ? col : d.skin, shirt: col && (kind === 'shadow' || kind === 'tall' || kind === 'mannequin') ? col : d.shirt, pants: col && (kind === 'shadow' || kind === 'tall' || kind === 'mannequin') ? col : d.pants, hair: d.hair, hairColor: d.hairColor || '#111', sleeves: d.sleeves, scale: (o.size || 1) * d.scale });
+  const u = a.userData; u.p.monster = kind; u.p.mcolor = col && !d.sheet ? col : d.skin; u.monster = kind;
+  const tm = u.torso.children.find((c) => c.isMesh);
+  if (d.torso) { tm.scale.set(d.torso[0], 1, d.torso[1]); u.arms.forEach((g, i) => { g.position.x = (i ? 1 : -1) * (1.0 * d.torso[0] + 0.5 * (d.limb || 1)); }); }
+  if (d.limb) { u.arms.forEach((g) => g.scale.set(d.limb, d.armLen || 1, d.limb)); u.legs.forEach((g, i) => { g.scale.set(d.limb, 1, d.limb); g.position.x = (i ? 1 : -1) * 0.5 * Math.max(0.7, d.limb); }); }
+  else if (d.armLen) u.arms.forEach((g) => g.scale.y = d.armLen);
+  if (d.head) u.head.scale.set(d.head[0], d.head[1], d.head[2]);
+  if (d.head && d.head[1] > 1.2) u.head.position.y += 0.3;
+  if (d.gloss) a.traverse((m) => { if (m.isMesh && m.material && !Array.isArray(m.material)) { m.material.roughness = 0.22; } });
+  if (d.rough) a.traverse((m) => { if (m.isMesh && m.material && !Array.isArray(m.material)) { m.material.roughness = 1; } });
+  if (d.glow) { u.glowFace = true; u.faceM.emissive = new THREE.Color('#ffffff'); u.faceM.emissiveIntensity = 1.6; }
+  const add = (parent, geo, color, x, y, z, rx, ry, rz, extra) => { const m = new THREE.Mesh(geo, plastic(color, extra)); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); m.castShadow = true; parent.add(m); return m; };
+  if (d.joints) { const jm = '#b9a68e'; u.arms.forEach((g) => add(g, new THREE.TorusGeometry(0.5, 0.05, 6, 20), jm, 0, -0.62, 0, Math.PI / 2)); u.legs.forEach((g) => add(g, new THREE.TorusGeometry(0.5, 0.05, 6, 20), jm, 0, -1.0, 0, Math.PI / 2)); add(u.neck, new THREE.CylinderGeometry(0.3, 0.34, 0.3, 14), jm, 0, 0.05, 0); }
+  if (d.dress) { add(u.body, new THREE.CylinderGeometry(1.15, 1.75, 1.4, 22), col || d.shirt, 0, 1.45, 0); add(u.body, new THREE.CylinderGeometry(1.78, 1.8, 0.18, 22), '#f4ece0', 0, 0.76, 0); add(u.torso, rbox(2.06, 0.3, 1.06, 0.08), '#f4ece0', 0, 1.85, 0); }
+  if (d.straw) { u.arms.forEach((g) => { for (let k = 0; k < 4; k++) add(g, new THREE.ConeGeometry(0.12, 0.6, 5), '#e8c95a', (k - 1.5) * 0.2, -1.95, (k % 2 - 0.5) * 0.3, Math.PI); }); for (let k = 0; k < 6; k++) add(u.torso, new THREE.ConeGeometry(0.12, 0.5, 5), '#e8c95a', (k - 2.5) * 0.3, 0.05, 0.4, Math.PI); add(u.torso, rbox(0.7, 0.6, 0.05, 0.05), '#b0533a', -0.4, 1.2, 0.53); add(u.torso, rbox(0.5, 0.5, 0.05, 0.05), '#4a8a5a', 0.5, 0.5, 0.53); }
+  if (d.hat) { add(u.head, new THREE.CylinderGeometry(0.5, 0.62, 0.55, 18), '#b89a50', 0, 0.9, 0); add(u.head, new THREE.CylinderGeometry(1.3, 1.3, 0.07, 22), '#b89a50', 0, 0.66, 0, 0.12); }
+  if (d.sheet) {
+    const pts = []; for (let i = 0; i <= 16; i++) { const v = i / 16; pts.push(new THREE.Vector2(0.9 + v * 0.75 + Math.pow(1 - v, 6) * 0.0, 4.3 - v * 4.0)); }
+    pts.unshift(new THREE.Vector2(0.0, 4.6)); pts.splice(1, 0, new THREE.Vector2(0.7, 4.55));
+    const geo = new THREE.LatheGeometry(pts, 36); const pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i); if (y < 0.5) { const ang = Math.atan2(pos.getX(i), pos.getZ(i)); pos.setY(i, y + Math.sin(ang * 7) * 0.22); } } geo.computeVertexNormals();
+    const sm = plastic('#f4f6fa', { transparent: true, opacity: 0.88, emissive: '#cfe0ff', emissiveIntensity: 0.25, side: THREE.DoubleSide });
+    const sheet = new THREE.Mesh(geo, sm); sheet.castShadow = true; u.body.add(sheet);
+    u.legs.forEach((g) => (g.visible = false)); tm.visible = false; u.arms.forEach((g) => g.scale.set(0.7, 0.85, 0.7));
+    u.head.visible = false; u.sheetFace = sheet; u.hover = 1.0;
+    const fm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.9), new THREE.MeshBasicMaterial({ map: monsterFace('ghost', 0), transparent: true })); fm.position.set(0, 3.85, 1.36); fm.rotation.x = -0.12; u.body.add(fm); u.ghostFace = fm;
+  }
+  return a;
+}
+const mfCache = {};
+export function monsterFace(kind, mouth, skin) {
+  const key = [kind, mouth, skin].join('|'); if (mfCache[key]) return mfCache[key];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+  const cx = 256, ey = 112; g.lineCap = 'round';
+  if (kind === 'ghost') { g.clearRect(0, 0, 512, 256); g.fillStyle = '#111'; [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(cx + s * 70, 100, 34, 52, 0, 0, Math.PI * 2); g.fill(); }); g.beginPath(); g.ellipse(cx, 200, 26 + mouth * 3, 30 + mouth * 6, 0, 0, Math.PI * 2); g.fill(); }
+  else {
+    g.fillStyle = skin || '#888'; g.fillRect(0, 0, 512, 256);
+    const dot = (x, y, rx, ry, col) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); };
+    if (kind === 'tall') { [-1, 1].forEach((s) => dot(cx + s * 30, ey + 4, 7, 9, '#ffffff')); if (mouth) dot(cx, 175, 6, 4 + mouth * 6, '#000'); }
+    else if (kind === 'shadow') { [-1, 1].forEach((s) => { g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(cx + s * 40, ey, 15, 9, s * 0.35, 0, Math.PI * 2); g.fill(); }); if (mouth) { g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i <= 8; i++) g.lineTo(cx - 48 + i * 12, 170 + (i % 2 ? -6 - mouth * 2 : 6 + mouth * 2)); g.stroke(); } }
+    else if (kind === 'mannequin') { g.fillStyle = 'rgba(0,0,0,0.08)'; g.beginPath(); g.ellipse(cx, 140, 8, 20, 0, 0, Math.PI * 2); g.fill(); [-1, 1].forEach((s) => { g.fillStyle = 'rgba(0,0,0,0.06)'; g.beginPath(); g.ellipse(cx + s * 38, ey, 20, 12, 0, 0, Math.PI * 2); g.fill(); }); }
+    else if (kind === 'smiler') { [-1, 1].forEach((s) => { dot(cx + s * 40, ey - 4, 22, 28, '#050505'); dot(cx + s * 40, ey - 4, 3, 3, '#ffffff'); }); g.fillStyle = '#1a0606'; g.beginPath(); g.moveTo(cx - 92, 150); g.quadraticCurveTo(cx, 236 + mouth * 6, cx + 92, 150); g.quadraticCurveTo(cx, 176, cx - 92, 150); g.fill(); g.fillStyle = '#f2efe4'; for (let i = -6; i <= 6; i++) { const x = cx + i * 13; const top = 150 + 26 * (1 - Math.pow(i / 7, 2)) * 0.95; g.fillRect(x - 5, top - 2, 10, 14); g.fillRect(x - 5, top + 22 + mouth * 3, 10, 12); } }
+    else if (kind === 'brute') { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(cx - 90, ey - 34, 180, 26); [-1, 1].forEach((s) => dot(cx + s * 36, ey + 2, 10, 7, '#ff2a1a')); g.fillStyle = '#1a0c08'; g.fillRect(cx - 50, 160, 100, 14 + mouth * 6); g.fillStyle = '#f0ead0'; [-1, 1].forEach((s) => { g.beginPath(); g.moveTo(cx + s * 40, 174 + mouth * 6); g.lineTo(cx + s * 32, 140); g.lineTo(cx + s * 24, 174 + mouth * 6); g.fill(); }); }
+    else if (kind === 'doll') { [-1, 1].forEach((s) => { dot(cx + s * 42, ey, 20, 20, '#0a0a0a'); g.strokeStyle = '#555'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + s * 42 - 6, ey - 6); g.lineTo(cx + s * 42 + 6, ey + 6); g.moveTo(cx + s * 42 + 6, ey - 6); g.lineTo(cx + s * 42 - 6, ey + 6); g.stroke(); dot(cx + s * 70, ey + 40, 18, 10, 'rgba(230,90,110,0.5)'); }); g.strokeStyle = '#7a2a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 20, 170); g.lineTo(cx + 20, 170); for (let i = -2; i <= 2; i++) { g.moveTo(cx + i * 8, 164); g.lineTo(cx + i * 8, 176 + mouth * 3); } g.stroke(); }
+    else if (kind === 'scarecrow') { g.fillStyle = 'rgba(90,60,20,0.18)'; for (let y = 0; y < 256; y += 8) g.fillRect(0, y, 512, 2); [-1, 1].forEach((s) => { g.fillStyle = '#1a1208'; g.beginPath(); g.moveTo(cx + s * 40 - 18, ey + 14); g.lineTo(cx + s * 40 + 18, ey + 14); g.lineTo(cx + s * 40, ey - 18); g.fill(); }); g.strokeStyle = '#1a1208'; g.lineWidth = 4; g.beginPath(); g.moveTo(cx - 50, 172); for (let i = 0; i <= 10; i++) g.lineTo(cx - 50 + i * 10, 172 + (i % 2 ? 8 + mouth * 3 : -4)); g.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return (mfCache[key] = t);
 }
