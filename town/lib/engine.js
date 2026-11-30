@@ -47,10 +47,14 @@ const setObjs = {};
   const builder = SETS[s.type] || SETS.street;
   const info = builder(g, Object.assign({ seed: 11 + i * 7, night: /night/.test(look0 || ''), look: look0 || '' }, s.opts || {})) || {};
   const look = look0 || info.defaultLook || (info.interior ? 'indoor' : 'day');
-  if (!info.interior && !info.plain) { const deco = new THREE.Group(); g.add(deco); voxelClouds(deco, 4 + i, 16); hills(deco); }
+  if (!info.interior && !info.plain) {
+    const deco = new THREE.Group(); g.add(deco); voxelClouds(deco, 4 + i, 16); hills(deco);
+    const hillTint = { snow: '#f2f6fb', desert: '#e0c48a' }[look];
+    if (hillTint) { const hm = new THREE.MeshStandardMaterial({ color: hillTint, roughness: 1 }); deco.traverse((m) => { if (!m.isMesh || !m.material || !m.material.color) return; const h = {}; m.material.color.getHSL(h); if (h.h > 0.2 && h.h < 0.45 && h.s > 0.2) m.material = hm; }); }
+  }
   const obstacles = collectObstacles(g); // footprints people can't stand inside (houses, walls, furniture)
   bake(g); // merge static meshes per material
-  const statics = []; g.traverse((o) => { if (o.isMesh && !(o.material && o.material.transparent) && o.geometry.attributes.position.count > 30) statics.push(o); });
+  const statics = []; g.traverse((o) => { if (o.isMesh && !(o.material && (o.material.transparent || o.material.name === 'shell')) && o.geometry.attributes.position.count > 30) statics.push(o); });
   g.visible = false;
   setObjs[s.id] = { g, spec: s, info, look, interior: !!info.interior, origin: g.position.clone(), statics, obstacles };
 });
@@ -251,6 +255,7 @@ function camAt(t) {
   { const o4 = SO(s.set).origin; if (pos.y < 9) { const q = resolvePos(s.set, pos.x - o4.x, pos.z - o4.z, 0.7); pos.x = q[0] + o4.x; pos.z = q[1] + o4.z; } }
   // if a wall or house sits between the camera and the subject, move the camera in front of it
   // (worked out once per shot from its start, middle and end, so the camera never pops mid-shot)
+  if (s.lim === undefined && SO(s.set).info.noOcclude) s.lim = null;
   if (s.lim === undefined) { s.lim = null; let lim = Infinity; for (const f of [0.02, 0.5, 0.98]) { const c = camAt(s.t0 + (s.t1 - s.t0) * f); const dir = c.pos.clone().sub(c.to); const dist = dir.length(); ray.set(c.to, dir.normalize()); ray.far = dist; const hit = ray.intersectObjects(SO(s.set).statics, false)[0]; if (hit && hit.distance > 6) lim = Math.min(lim, hit.distance - 0.6); } s.lim = lim; }
   if (s.lim && s.lim < Infinity) { const dir = pos.clone().sub(to); if (dir.length() > s.lim) pos.copy(to).add(dir.normalize().multiplyScalar(s.lim)); }
   const so = SO(s.set); if (so.interior) { pos.x = clamp(pos.x, so.origin.x - 13, so.origin.x + 13); pos.y = Math.min(pos.y, 11); }
@@ -328,6 +333,7 @@ function renderAt(t) {
     if (c.a.userData.label && c.crowd != null && (+id.split(':').pop()) % 3 !== 0) c.a.userData.label.visible = false; // a few crowd labels read better than a pile-up
   }
   for (const k in props) { const p = props[k]; const home = SO(p.set).g; if (!p.o.parent) { home.add(p.o); const at = p.spec.at || [0, 0, 0]; p.o.position.set(at[0], at[1] || 0, at[2] || 0); } const held = p.o.parent !== home; if (held || p.handOnly) { p.o.visible = held; continue; } p.o.visible = t >= p.t0 && t < p.t1; if (p.spec.spin) p.o.rotation.y = t * p.spec.spin; if (p.spec.bob) p.o.position.y = (p.spec.at[1] || 0) + Math.sin(t * 2) * 0.3; if (p.spec.pop_in && t >= p.t0) p.o.scale.setScalar(p.base * (1 + 0.25 * Math.max(0, 1 - (t - p.t0) / 0.25)) * ease((t - p.t0) / 0.18)); }
+  for (const k in setObjs) { const so = setObjs[k]; if (so.g.visible && so.info.update) so.info.update(t); }
   rains.forEach((r) => { r.g.visible = t >= r.t0 && t < r.t1; if (r.g.visible) r.g.userData.update(t - r.t0); });
   composer.render();
   caption(t);

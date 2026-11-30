@@ -133,19 +133,42 @@ export function moreSets(ctx) {
     },
     // inside a car (toy scale so people fit): two front seats, back seat, dashboard, windshield
     car(g, o) {
-      const c = o.color || '#e8473c'; const body = M(c, { roughness: 0.35, metalness: 0.15 }), seat = M(o.seats || '#2b2f36', { roughness: 0.8 });
-      put(g, G.box(17, 0.4, 26), M('#3a3f47'), 0, -0.2, -3, 0, 0, 0, false);
-      [-1, 1].forEach((s) => { put(g, G.box(0.5, 3.6, 26), body, s * 8.5, 1.8, -3, 0, 0, 0, false); put(g, G.box(0.1, 4.6, 20), M('#bfe8ff', { transparent: true, opacity: 0.25 }), s * 8.5, 5.9, -4, 0, 0, 0, false); put(g, G.box(0.5, 0.6, 26), body, s * 8.5, 8.4, -3, 0, 0, 0, false); });
-      put(g, G.box(17, 0.4, 26), body, 0, 8.8, -3, 0, 0, 0, false);
-      put(g, G.box(16, 6, 0.2), M('#bfe8ff', { transparent: true, opacity: 0.3, emissive: '#cfeeff', emissiveIntensity: 0.25 }), 0, 6, -15.6, -0.2, 0, 0, false);
-      // dashboard and wheel in front of the front seats (low, so the camera sees over them)
-      put(g, G.box(16, 1.8, 3), M('#2b2f36', { roughness: 0.6 }), 0, 0.9, 7.5); put(g, G.box(16, 0.3, 3.2), M('#3a3f47'), 0, 1.9, 7.5, 0, 0, 0, false);
-      put(g, new THREE.TorusGeometry(1.1, 0.16, 8, 24), M('#15171b'), -4, 2.9, 4.4, -0.5, 0, 0, false); put(g, G.cyl(0.12, 0.12, 1.6, 6), M('#15171b'), -4, 2.4, 5.4, 0.9, 0, 0, false);
-      put(g, G.box(2.6, 1.2, 0.1), M('#4a9cff', { emissive: '#4a9cff', emissiveIntensity: 0.6 }), 1.5, 2.4, 6.1, -0.3, 0, 0, false);
+      // seen from just outside the windshield: hood at the bottom of the frame, pillars and roof edge framing the people
+      const c = o.color || '#e8473c'; const body = M(c, { roughness: 0.3, metalness: 0.2, name: 'shell' });
+      const seat = M(o.seats || '#2b2f36', { roughness: 0.8 }), trim = M('#1d2026', { roughness: 0.6, name: 'shell' }), chrome = M('#d8dde4', { metalness: 0.8, roughness: 0.25, name: 'shell' });
+      const glass = M('#cfe8ff', { transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.3 });
+      // floor and lower body sides
+      put(g, G.box(17, 0.4, 24), M('#3a3f47'), 0, -0.2, -4, 0, 0, 0, false);
+      [-1, 1].forEach((s) => { put(g, D.G.rbox(0.8, 3.8, 24, 0.35), body, s * 8.6, 1.9, -4); put(g, G.box(0.1, 4.4, 15), glass, s * 8.5, 6.0, -5, 0, 0, 0, false); put(g, G.box(0.5, 4.4, 0.6), trim, s * 8.6, 6.0, -1.6, 0, 0, 0, false); });
+      // roof: ends at the top of the windshield, rounded edge
+      put(g, D.G.rbox(17.6, 0.7, 16, 0.3), body, 0, 8.6, -6.4);
+      put(g, D.G.rbox(17.2, 0.5, 1.0, 0.2), trim, 0, 8.3, 1.4);
+      // windshield frame: two slanted pillars, glass with a couple of reflection streaks, wipers
+      const tilt = Math.atan2(4.6, 6.2), len = Math.hypot(4.6, 6.2);
+      [-1, 1].forEach((s) => put(g, D.G.rbox(0.7, len, 0.7, 0.25), body, s * 8.4, 5.6, 4.6, -tilt, 0, 0));
+      put(g, G.box(16.2, len, 0.1), glass, 0, 5.6, 4.6, -tilt, 0, 0, false);
+      [-3.5, 3.0].forEach((x) => put(g, G.box(5.2, 0.14, 0.2), trim, x, 2.6, 7.9, 0, 0, 0.12, false));
+      // dashboard inside the glass, wheel, a screen and a dangling air freshener
+      put(g, D.G.rbox(16, 1.2, 2.6, 0.4), M('#2b2f36', { roughness: 0.6, name: 'shell' }), 0, 2.0, 6.1);
+      put(g, new THREE.TorusGeometry(1.1, 0.16, 8, 24), M('#15171b'), -4, 2.75, 4.0, -0.9, 0, 0, false); put(g, G.cyl(0.12, 0.12, 1.4, 6), M('#15171b'), -4, 2.6, 4.9, 0.6, 0, 0, false);
+      put(g, G.box(2.4, 1.0, 0.1), M('#4a9cff', { emissive: '#4a9cff', emissiveIntensity: 0.6 }), 1.6, 3.0, 5.2, -0.3, 0, 0, false);
+      put(g, G.cyl(0.02, 0.02, 1.2, 4), M('#222'), 0, 7.4, 2.2, 0, 0, 0, false); put(g, new THREE.ConeGeometry(0.35, 0.8, 3), M('#43b06a'), 0, 6.5, 2.2, Math.PI, 0, 0, false);
+      put(g, G.box(2.4, 0.5, 0.3), trim, 0, 7.9, 2.0, 0, 0, 0, false);
+      // hood: a long rounded panel in front of the windshield, sloping away from the camera's view line
+      put(g, D.G.rbox(17.4, 0.9, 4.6, 0.4), body, 0, 1.9, 9.6, 0.12, 0, 0);
+      put(g, G.box(17.6, 0.3, 0.4), chrome, 0, 1.5, 11.9, 0, 0, 0, false);
+      // side mirrors
+      [-1, 1].forEach((s) => { put(g, D.G.rbox(1.8, 1.1, 0.8, 0.3), body, s * 9.9, 4.4, 5.4); put(g, G.box(1.4, 0.8, 0.05), chrome, s * 9.9, 4.4, 5.0, 0, 0, 0, false); });
+      // seats facing the camera (people sit on them with pose sit)
       [-4, 4].forEach((x) => { put(g, D.G.rbox(3.6, 1.1, 3.4, 0.35), seat, x, 0.55, 0.4); put(g, D.G.rbox(3.6, 3.6, 0.9, 0.35), seat, x, 2.6, -1.6); put(g, D.G.rbox(1.9, 1.1, 0.8, 0.3), seat, x, 4.9, -1.6); });
       put(g, D.G.rbox(14, 1.1, 3.4, 0.35), seat, 0, 0.55, -8.6); put(g, D.G.rbox(14, 3.4, 0.9, 0.35), seat, 0, 2.5, -10.6);
-      put(g, G.box(200, 0.2, 400), TM(T.asphalt(), 25, 50), 0, -0.5, -200, 0, 0, 0, false); for (let i = 0; i < 10; i++) D.treeRound(g, (i % 2 ? 1 : -1) * (22 + (i % 3) * 6), -30 - i * 14, 1.2); ground(g, 500, -150);
-      return { stage: [0, 0, -2], interior: true, camBox: { x: [-6.5, 6.5], z: [9, 30], y: [4, 7.5] }, defaultLook: 'day', seats: { driver: [-4, 0.4], passenger: [4, 0.4], back: [[-4.5, -8.6], [0, -8.6], [4.5, -8.6]] } };
+      put(g, G.box(16, 4, 0.1), glass, 0, 6.2, -15.6, 0.25, 0, 0, false); put(g, D.G.rbox(17, 3.6, 0.8, 0.3), body, 0, 1.9, -16);
+      // the road: under and all around the car, receding behind it
+      put(g, G.box(60, 0.2, 500), TM(T.asphalt(), 8, 60), 0, -0.15, -100, 0, 0, 0, false);
+      for (let z = 60; z > -340; z -= 12) put(g, G.box(0.45, 0.05, 5), M('#f2e6a0'), -14, -0.03, z, 0, 0, 0, false);
+      for (let i = 0; i < 14; i++) D.treeRound(g, (i % 2 ? 1 : -1) * (30 + (i % 3) * 8), 40 - i * 22, 1.3);
+      put(g, G.box(800, 0.2, 800), TM(T.grass(), 80, 80, { roughness: 1 }), 0, -0.3, -150, 0, 0, 0, false);
+      return { stage: [0, 0, -2], interior: true, camBox: { x: [-6.5, 6.5], z: [12.5, 30], y: [5.6, 7.8] }, defaultLook: 'day', noOcclude: true, seats: { driver: [-4, 0.4], passenger: [4, 0.4], back: [[-4.5, -8.6], [0, -8.6], [4.5, -8.6]] } };
     },
     diner(g, o) {
       const R = room(g, Object.assign({ paper: ['#f6e6c8', '#e8473c', 'stripes'], floor: 'tiles', tiles: ['#ffffff', '#1d1d22'] }, o));
@@ -274,14 +297,45 @@ export function moreSets(ctx) {
       return { stage: [0, 0, 0], aerial: { from: [0, 36, 40], to: [0, 0, -14] } };
     },
     // the main street, dressed as a different kind of town: opts.theme 'snow' | 'desert' | 'tropical'
-    snowtown(g, o) { const res = S._street(g, Object.assign({}, o)); snowDress(g); return Object.assign(res, { defaultLook: 'snow' }); },
+    snowtown(g, o) { const res = S._street(g, Object.assign({}, o)); const update = snowDress(g); return Object.assign(res, { defaultLook: 'snow', update }); },
     deserttown(g, o) { const res = S._street(g, Object.assign({}, o)); desertDress(g); return Object.assign(res, { defaultLook: 'desert' }); },
     beachtown(g, o) { const res = S._street(g, Object.assign({}, o)); for (let i = 0; i < 14; i++) palm(g, (i % 2 ? 1 : -1) * (12.5), 20 - i * 12, 1); return res; },
   };
   S._street = ctx.street;
   function snowDress(g) {
-    g.traverse((m) => { if (!m.isMesh || !m.material || !m.material.color) return; const c = m.material.color; const hsl = {}; c.getHSL(hsl); if (m.geometry.type === 'ExtrudeGeometry' || (hsl.h > 0.2 && hsl.h < 0.45 && hsl.s > 0.3)) { m.material = M('#f4f8ff', { roughness: 0.9 }); } });
-    const r = rng(61); for (let i = 0; i < 10; i++) { const s = D.grp(g, (r() - 0.5) * 12, -20 - r() * 60); put(s, G.sph(1.4, 12), M('#ffffff'), 0, 1.3, 0); put(s, G.sph(1.0, 12), M('#ffffff'), 0, 3.2, 0); put(s, G.sph(0.7, 12), M('#ffffff'), 0, 4.6, 0); put(s, new THREE.ConeGeometry(0.15, 0.7, 6), M('#ff8a2b'), 0, 4.6, 0.8, Math.PI / 2, 0, 0); s.position.x = (i % 2 ? 1 : -1) * (11 + r() * 2); }
+    // cover the ground, lawns, sidewalks, roofs and trees in snow
+    const grassImg = T.grass().image, concImg = T.concrete().image;
+    const snowMat = (u) => D.TM(T.snow(), u, u, { roughness: 0.95 });
+    g.traverse((m) => {
+      if (!m.isMesh || !m.material || !m.material.color) return;
+      const mat = m.material, img = mat.map && mat.map.image;
+      if (img === grassImg) { m.material = snowMat(40); return; }
+      if (img === concImg && m.position.y > 0.1) { m.material = snowMat(4); return; }
+      const hsl = {}; mat.color.getHSL(hsl);
+      if (m.geometry.type === 'ExtrudeGeometry' || m.geometry.type === 'ConeGeometry' && hsl.h > 0.2 && hsl.h < 0.45) { m.material = M('#f4f8ff', { roughness: 0.9 }); return; }
+      if (hsl.h > 0.2 && hsl.h < 0.45 && hsl.s > 0.3) m.material = M('#eaf2f6', { roughness: 0.9 });
+    });
+    const r = rng(61), white = M('#ffffff', { roughness: 0.95 });
+    // snow banks along both curbs, with gaps, and slush on the road edges
+    [-1, 1].forEach((s) => {
+      for (let z = 30; z > -170; z -= 7) { if (z < -50 && z > -74) continue; if (r() < 0.18) continue; put(g, D.G.rbox(1.6 + r() * 0.6, 0.9 + r() * 0.7, 5 + r() * 2.5, 0.5), white, s * (9.0 + r() * 0.4), 0.7, z); }
+      put(g, G.box(2.2, 0.05, 200), M('#eef3f8', { roughness: 1, transparent: true, opacity: 0.85 }), s * 6.8, 0.14, -70, 0, 0, 0, false);
+    });
+    for (let i = 0; i < 26; i++) put(g, new THREE.SphereGeometry(1.4 + r() * 1.6, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), white, (i % 2 ? 1 : -1) * (16 + r() * 14), 0, 26 - i * 7.5, 0, 0, 0, false);
+    for (let i = 0; i < 10; i++) { const s = D.grp(g, (r() - 0.5) * 12, -20 - r() * 60); put(s, G.sph(1.4, 12), white, 0, 1.3, 0); put(s, G.sph(1.0, 12), white, 0, 3.2, 0); put(s, G.sph(0.7, 12), white, 0, 4.6, 0); put(s, new THREE.ConeGeometry(0.15, 0.7, 6), M('#ff8a2b'), 0, 4.6, 0.8, Math.PI / 2, 0, 0); put(s, G.sph(0.1, 6), M('#15171b'), 0.25, 4.85, 0.6, 0, 0, 0, false); put(s, G.sph(0.1, 6), M('#15171b'), -0.25, 4.85, 0.6, 0, 0, 0, false); put(s, G.box(1.6, 0.3, 0.3), M('#e8473c'), 0, 3.95, 0.2, 0, 0, 0, false); s.position.x = (i % 2 ? 1 : -1) * (11 + r() * 2); }
+    // falling snow (animated, not baked)
+    return snowfall(g, { w: 70, d: 110, z: -30, h: 40, n: 2200 });
+  }
+  function snowfall(g, o) {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); const gr = x.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c); const r = rng(77); const n = o.n;
+    const pos = new Float32Array(n * 3), base = [];
+    for (let i = 0; i < n; i++) base.push([(r() - 0.5) * o.w, r(), (r() - 0.5) * o.d + o.z, r() * 6.28, 0.6 + r() * 0.8]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.45, map: tex, transparent: true, depthWrite: false, sizeAttenuation: true }));
+    pts.frustumCulled = false; pts.userData.dynamic = true; g.add(pts);
+    const update = (t) => { for (let i = 0; i < n; i++) { const b = base[i]; pos[i * 3] = b[0] + Math.sin(t * 0.9 + b[3]) * 0.8; pos[i * 3 + 1] = o.h - ((b[1] * o.h + t * 2.6 * b[4]) % o.h); pos[i * 3 + 2] = b[2] + Math.cos(t * 0.7 + b[3]) * 0.5; } geo.attributes.position.needsUpdate = true; };
+    update(0); return update;
   }
   function desertDress(g) {
     g.traverse((m) => { if (!m.isMesh || !m.material || !m.material.color) return; const c = m.material.color; const hsl = {}; c.getHSL(hsl); if (hsl.h > 0.2 && hsl.h < 0.45 && hsl.s > 0.3) m.material = M('#e0c48a', { roughness: 1 }); });
