@@ -194,10 +194,10 @@ export const LOOKS = {
   snow: { sky: ['#6fa6e2', '#eaf2fa'], fog: '#e4edf6', fogNear: 110, fogFar: 520, hemiSky: '#ffffff', hemiGround: '#b8c8da', hemi: 1.3, sun: '#fff6ea', sunI: 2.0, sunDir: [40, 50, 30], exposure: 0.95, bloom: 0.3, fill: 0 },
   desert: { sky: ['#5aa8f0', '#fbe8c0'], fog: '#fbe8c0', hemiSky: '#fff0d0', hemiGround: '#c8a060', hemi: 1.2, sun: '#fff0c8', sunI: 3.0, sunDir: [30, 75, 20], exposure: 1.05, bloom: 0.4, fill: 0 },
   fog: { sky: ['#9aa3ab', '#b8c0c7'], fog: '#b8c0c7', fogNear: 4, fogFar: 78, hemiSky: '#dfe5ea', hemiGround: '#5f646a', hemi: 1.15, sun: '#e8eef2', sunI: 0.7, sunDir: [20, 70, 20], exposure: 1.0, bloom: 0.25, fill: 0 },
-  fognight: { sky: ['#222c3c', '#3c485a'], fog: '#364254', fogNear: 4, fogFar: 72, hemiSky: '#a8bad8', hemiGround: '#2a303c', hemi: 1.05, sun: '#b8c8e8', sunI: 0.9, sunDir: [-30, 60, 10], exposure: 1.3, bloom: 0.8, fill: 0.4, fillColor: '#8aa0c8', moon: '#e8eef8' },
+  fognight: { sky: ['#222c3c', '#3c485a'], fog: '#364254', fogNear: 4, fogFar: 72, hemiSky: '#a8bad8', hemiGround: '#2a303c', hemi: 1.05, sun: '#b8c8e8', sunI: 0.9, sunDir: [-30, 60, 10], exposure: 1.3, bloom: 0.5, fill: 0.4, fillColor: '#8aa0c8', moon: '#e8eef8' },
   storm: { sky: ['#1f252d', '#3b444f'], fog: '#323a44', fogNear: 25, fogFar: 230, hemiSky: '#9aa8ba', hemiGround: '#1e2228', hemi: 0.65, sun: '#b8c4d4', sunI: 0.5, sunDir: [20, 60, 20], exposure: 1.1, bloom: 0.45, fill: 0.2, fillColor: '#9fb0c8', lightning: true, rain: true },
   redmoon: { sky: ['#1e060c', '#4a1218'], fog: '#3a0e14', fogNear: 30, fogFar: 300, hemiSky: '#e08080', hemiGround: '#2a0c10', hemi: 0.95, sun: '#ff8a74', sunI: 1.1, sunDir: [-40, 50, -30], exposure: 1.25, bloom: 0.9, fill: 0.3, fillColor: '#ff6a5a', stars: true, moon: '#ff4a3a' },
-  dark: { sky: ['#0c0e14', '#141822'], fog: '#141822', fogNear: 12, fogFar: 130, hemiSky: '#8a9ac8', hemiGround: '#1a1a22', hemi: 0.75, sun: '#a0b4e0', sunI: 0.55, sunDir: [10, 40, 30], exposure: 1.35, bloom: 0.9, fill: 0.25, fillColor: '#8a9ac8' },
+  dark: { sky: ['#0c0e14', '#141822'], fog: '#141822', fogNear: 12, fogFar: 130, hemiSky: '#8a9ac8', hemiGround: '#1a1a22', hemi: 0.75, sun: '#a0b4e0', sunI: 0.55, sunDir: [10, 40, 30], exposure: 1.35, bloom: 0.6, fill: 0.25, fillColor: '#8a9ac8' },
   gloom: { sky: ['#5d6675', '#9aa3ae'], fog: '#9aa3ae', hemiSky: '#c8d0da', hemiGround: '#5a5a5a', hemi: 1.0, sun: '#dfe6ee', sunI: 1.1, sunDir: [20, 70, 20], exposure: 1.0, bloom: 0.2, fill: 0 },
 };
 export function lightRig(stage) {

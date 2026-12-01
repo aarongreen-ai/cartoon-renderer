@@ -35,7 +35,8 @@ return [{ json: {
     http('GitHub: writer prompt', { method: 'GET', url: `https://api.github.com/repos/${REPO}/contents/prompts/town_horror_writer.md`, authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: ghHeaders('application/vnd.github.raw'), options: { response: { response: { responseFormat: 'text', outputPropertyName: 'data' } } } }, GH, { executeOnce: true }),
     code('Which episode', `
 // decide whether today continues the current story or starts a new one
-const rows = $('Get past episodes').all().map(i => i.json).filter(r => r && r.series_id && String(r.status || '').startsWith('posted') || (r && r.series_id && r.status === 'preview'));
+const POSTING = $('Settings').first().json.post; // when posting, previews do not count as episodes
+const rows = $('Get past episodes').all().map(i => i.json).filter(r => r && r.series_id && (String(r.status || '').startsWith('posted') || (!POSTING && r.status === 'preview')));
 rows.sort((a, b) => String(a.story_id).localeCompare(String(b.story_id)));
 const last = rows[rows.length - 1];
 let series_id, part, prev = [];

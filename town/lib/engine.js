@@ -127,7 +127,7 @@ const props = {};
 (EP.props || []).forEach((p, i) => {
   const spec = typeof p.prop === 'string' ? (PROPS[p.prop] ? PROPS[p.prop](p.opts || {}) : null) : p.prop;
   if (!spec) return;
-  const o = buildProp(spec); const at = p.at || [0, 0, 0]; o.position.set(at[0], at[1] || 0, at[2] || 0); o.rotation.y = (p.rot || 0) * Math.PI / 180; if (p.scale) o.scale.multiplyScalar(p.scale);
+  const o = buildProp(spec); if (EP.theme === 'horror') o.traverse((m) => { if (m.isMesh && m.material && m.material.emissiveIntensity > 0.5) m.material.emissiveIntensity = 0.5; }); const at = p.at || [0, 0, 0]; o.position.set(at[0], at[1] || 0, at[2] || 0); o.rotation.y = (p.rot || 0) * Math.PI / 180; if (p.scale) o.scale.multiplyScalar(p.scale);
   SO(p.set).g.add(o);
   if (!p.at) o.visible = false;
   props[p.id || 'prop' + i] = { o, spec: p, handOnly: !p.at, base: o.scale.x, t0: p.from ? T(p.from) : -1, t1: p.until ? T(p.until) : 1e9, set: p.set || firstSet, holder: p.held_by || null };
