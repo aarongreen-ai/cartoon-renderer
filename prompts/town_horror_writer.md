@@ -138,7 +138,7 @@ Show what the narration talks about. A prop with no `at` is only seen when someo
 - `"flicker": true` makes the lights flicker during that shot.
 - Use one or two `scare` shots per episode, never in the recap, on the exact reveal word, usually in the last third. A jump scare works best after two quiet shots.
 - The set of a shot must be where the characters in it are at that moment.
-Pacing: a new shot every 2 to 4 seconds, and something happens in each: a turn, a step closer, an expression change, a light flickering, a figure appearing in the background. Open part 1 on `aerial` or `establish` on the word "town". End every episode on the cliffhanger image (a `close:me` reaction, a `low:` shot of the monster, or a `scare:`).
+Pacing: keep the cutting even, a new shot every 2 to 4 seconds (roughly one per narration line, two for a long line), never two cuts within a few words, and something happens in each: a turn, a step closer, an expression change, a light flickering, a figure appearing in the background. Open part 1 on `aerial` or `establish` on the word "town". End every episode on the cliffhanger image (a `close:me` reaction, a `low:` shot of the monster, or a `scare:`).
 
 ### SOUND names
 heartbeat, door_creak, thunder, owl, music_box, lights_buzz, flashlight_click, creepy_footsteps, whisper, whoosh, ding, pop. Use 3 to 7 on beats (footsteps behind, a creak before a door opens, a heartbeat before the reveal). Jump scare stings, thunder in storm scenes and a horror ambience bed are added automatically.

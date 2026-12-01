@@ -93,12 +93,23 @@ function wordsFromAlignment(lines, al) {
     const raw = await dl(ep.voice.src, path.join(work, 'dl', 'voice_raw.mp3'));
     wordsFromAlignment(L, ep.voice.alignment);
     const all = L.flatMap((l) => l.words);
-    // keep-ranges: drop the middle of any gap longer than MAX_GAP
-    const keep = []; let a = Math.max(0, all[0].s - 0.15);
-    for (let i = 1; i < all.length; i++) { const g0 = all[i - 1].e, g1 = all[i].s; if (g1 - g0 > MAX_GAP) { keep.push([a, g0 + MAX_GAP / 2]); a = g1 - MAX_GAP / 2; } }
-    keep.push([a, all[all.length - 1].e + 0.35]);
-    const remap = (t) => { let out = 0; for (const [x, y] of keep) { if (t <= x) return out; if (t <= y) return out + (t - x); out += y - x; } return out; };
-    const filt = keep.map(([x, y], i) => `[0:a]atrim=${x.toFixed(3)}:${y.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,areverse,afade=t=in:d=0.03,areverse[s${i}]`).join(';') + ';' + keep.map((_, i) => `[s${i}]`).join('') + `concat=n=${keep.length}:v=0:a=1[c];[c]aresample=44100,asetrate=${Math.round(44100 * PITCH)},aresample=44100,atempo=${(TEMPO / PITCH).toFixed(4)},loudnorm=I=-14:TP=-1.5:LRA=9[o]`;
+    // keep-ranges: drop the middle of any gap longer than the allowed pause.
+    // Horror keeps room to breathe: a beat between lines and after full stops, and evens out each line's speed.
+    const HORR = ep.theme === 'horror';
+    const lineOf = new Map(); L.forEach((l, li) => l.words.forEach((w) => lineOf.set(w, li)));
+    const gapMax = (w0, w1) => (!HORR ? MAX_GAP : lineOf.get(w0) !== lineOf.get(w1) ? 0.62 : /[.?!]["')]*$/.test(w0.w || '') ? 0.42 : 0.2);
+    const keep = []; let a = Math.max(0, all[0].s - 0.15), segLine = lineOf.get(all[0]);
+    for (let i = 1; i < all.length; i++) {
+      const g0 = all[i - 1].e, g1 = all[i].s, mg = gapMax(all[i - 1], all[i]), newLine = HORR && lineOf.get(all[i]) !== lineOf.get(all[i - 1]);
+      if (g1 - g0 > mg) { keep.push([a, g0 + mg / 2, segLine]); a = g1 - mg / 2; segLine = lineOf.get(all[i]); }
+      else if (newLine) { const m = (g0 + g1) / 2; keep.push([a, m, segLine]); a = m; segLine = lineOf.get(all[i]); }
+    }
+    keep.push([a, all[all.length - 1].e + 0.35, segLine]);
+    const lf = L.map((l) => { const ch = l.words.reduce((n, w) => n + String(w.w || '').length, 0); const sp = l.words.reduce((n, w) => n + Math.max(0.05, w.e - w.s), 0); return ch / Math.max(0.3, sp); });
+    const med = lf.slice().sort((x, y) => x - y)[Math.floor(lf.length / 2)];
+    const fac = lf.map((c) => (HORR ? Math.min(1.15, Math.max(0.87, med / c)) : 1));
+    const remap = (t) => { let out = 0; for (const [x, y, li] of keep) { const f = fac[li] || 1; if (t <= x) return out; if (t <= y) return out + (t - x) / f; out += (y - x) / f; } return out; };
+    const filt = keep.map(([x, y, li], i) => `[0:a]atrim=${x.toFixed(3)}:${y.toFixed(3)},asetpts=PTS-STARTPTS${(fac[li] || 1) !== 1 ? ',atempo=' + fac[li].toFixed(4) : ''},afade=t=in:d=0.015,areverse,afade=t=in:d=0.03,areverse[s${i}]`).join(';') + ';' + keep.map((_, i) => `[s${i}]`).join('') + `concat=n=${keep.length}:v=0:a=1[c];[c]aresample=44100,asetrate=${Math.round(44100 * PITCH)},aresample=44100,atempo=${(TEMPO / PITCH).toFixed(4)},loudnorm=I=-14:TP=-1.5:LRA=9[o]`;
     sh('ffmpeg', ['-v', 'error', '-i', raw, '-filter_complex', filt, '-map', '[o]', '-ar', '44100', '-b:a', '160k', '-y', path.join(proj, 'assets', 'voice.mp3')]);
     L.forEach((ln) => ln.words.forEach((w) => { w.s = remap(w.s) / TEMPO; w.e = remap(w.e) / TEMPO; }));
     ep.voice = { src: 'assets/voice.mp3' };
@@ -117,6 +128,33 @@ function wordsFromAlignment(lines, al) {
   const T = (a) => { if (a === 'start') return 0; if (a === 'end') return ep.duration; const ln = a.line != null ? L[a.line] : null; const pool = ln ? ln.words : words; if (a.word) { const tg = norm(a.word); let n = a.n || 1; for (const w of pool) { const nw = norm(w.w); if (nw === tg || (tg.length > 3 && nw.startsWith(tg))) if (--n <= 0) return a.end ? w.e : w.s; } } return ln && ln.words[0] ? (a.end ? ln.words[ln.words.length - 1].e : ln.words[0].s) : 0; };
   const res = [];
   ep.sfx.forEach((x) => { if (lib[x.name]) res.push({ name: x.name, t: T(x.at), vol: x.vol }); });
+  // horror pacing: even out the cutting. Drop shots shorter than 0.9s (scares, prop close-ups and the ending keep theirs), and break up shots longer than 4.6s with a closer angle.
+  if (ep.theme === 'horror' && ep.shots.length > 2) {
+    const at = (s) => (s.at == null ? 0 : T(s.at));
+    let sh = ep.shots.map((s) => ({ s, t: at(s) })).sort((x, y) => x.t - y.t);
+    const isScare = (s) => String(s.cam || '').startsWith('scare');
+    for (let pass = 0; pass < 3; pass++) {
+      const out = [];
+      sh.forEach((x, i) => { const nx = sh[i + 1]; const len = (nx ? nx.t : ep.duration) - x.t; if (i > 0 && len < 0.9 && !isScare(x.s) && !String(x.s.cam).startsWith('prop') && i < sh.length - 2) return; out.push(x); });
+      sh = out;
+    }
+    const closer = { wide: 'medium', establish: 'medium', aerial: 'medium', medium: 'close', two: 'close', over: 'close', low: 'close', high: 'medium', close: 'medium', prop: 'medium' };
+    const words2 = L.flatMap((l, li) => l.words.map((w) => ({ li, w })));
+    const add = [];
+    sh.forEach((x, i) => {
+      const end = sh[i + 1] ? sh[i + 1].t : ep.duration - 2.4; if (end - x.t < 4.6 || isScare(x.s)) return;
+      const [kind, ids] = String(x.s.cam || 'wide').split(':');
+      let who = ids ? ids.split(',')[0] : null;
+      if (!who || kind === 'prop') { const c = (ep.cast || []).find((c) => c.set === x.s.set && !c.monster) || (ep.cast || []).find((c) => c.set === x.s.set); who = c && c.id; }
+      if (!who) return;
+      const mid = x.t + (end - x.t) / 2; const near = words2.reduce((b, o) => (Math.abs(o.w.s - mid) < Math.abs(b.w.s - mid) ? o : b), words2[0]);
+      if (near.w.s - x.t < 1.6 || end - near.w.s < 1.6) return;
+      const k = L[near.li].words.filter((w) => norm(w.w) === norm(near.w.w)).indexOf(near.w) + 1;
+      add.push({ s: { at: { line: near.li, word: near.w.w.replace(/[^\w']/g, ''), n: k }, set: x.s.set, cam: (closer[kind] || 'medium') + ':' + who, move: 'push', look: x.s.look, flicker: x.s.flicker }, t: near.w.s });
+    });
+    ep.shots = sh.concat(add).sort((x, y) => x.t - y.t).map((x) => x.s);
+    ep.shots[0] = Object.assign({}, ep.shots[0], { at: 'start' });
+  }
   // horror beats: a sting and a flash on every jump scare, thunder with the lightning in storm scenes
   const shotT = ep.shots.map((s, i) => ({ s, t0: T(s.at), t1: i + 1 < ep.shots.length ? T(ep.shots[i + 1].at) : ep.duration }));
   shotT.forEach(({ s, t0 }) => { if (String(s.cam).startsWith('scare')) { res.push({ name: 'jump_scare', t: Math.max(0, t0 - 0.05), vol: 0.75 }); ep.flashes.push({ at: s.at, color: '#ffffff' }); } });
